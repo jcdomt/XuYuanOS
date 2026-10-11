@@ -65,10 +65,36 @@ U64 Process::alloc_stack(U64 uroot) {
     }
     memset((void *)(spa + PHYS_OFFSET), 0, 0x1000);
     vmm::map_page(uroot, USER_STACK_TOP - 0x1000, spa, VM_READ | VM_WRITE | VM_USER);
+    this->stack_base = USER_STACK_TOP - 0x1000;
+    this->stack_size = 0x1000;
+    this->stack_pointer = USER_STACK_TOP;
     return spa;
 }
 
 void Process::start() {
     // 切换到用户态执行程序
     arch::enter_user_mode(this->pobj->get_page_root(), this->get_entry_point(), USER_STACK_TOP);
+}
+
+void Process::clean() {
+    // 清理进程资源
+    if (this->pobj) {
+        this->pobj->cleanup();
+        delete this->pobj;
+        this->pobj = nullptr;
+    }
+
+    if (this->get_uroot()) {
+        vmm::free_page_table(this->get_uroot());
+        this->set_uroot(0);
+    }
+
+    if (this->stack_base) {
+        pmm::free_page(this->stack_base - PHYS_OFFSET);
+        this->stack_base = 0;
+        this->stack_size = 0;
+        this->stack_pointer = 0;
+    }
+
+    this->set_state(PROCESS_STATE_STOPPED);
 }

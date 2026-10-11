@@ -44,6 +44,9 @@ class Process {
         ProcessState state; // 进程状态
         U64 uroot; // 用户态页表根地址
         Object *pobj;
+        U64 stack_base; // 用户态栈基地址
+        U64 stack_size; // 用户态栈大小
+        U64 stack_pointer; // 用户态栈指针
         U64 entry_point; // 用户态程序入口点
         ProcessFormatType format_type; // 程序格式类型
 
@@ -72,6 +75,7 @@ class Process {
         // 开始执行程序
         bool load(U64 user_image_start, U64 user_image_end);
         void start();
+        void clean();
         
     private:
         // 读入程序实体
