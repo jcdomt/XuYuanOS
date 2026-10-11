@@ -7,6 +7,7 @@
 
 #include <kernel/process/process.h>
 #include <kernel/process/loader.h>
+#include <kernel/process/elf.h>
 #include <kernel/mm/vmm.h>
 #include <kernel/mm/pmm.h>
 #include <kernel/mm/mm.h>
@@ -29,20 +30,25 @@ bool Process::load(U64 user_image_start, U64 user_image_end) {
     }
     this->set_uroot(uroot);
 
-    // 分配栈空间
-    U64 spa = this->alloc_stack(uroot);
-    if (!spa) {
-        return false;
-    }
-
     if (this->get_format_type() == PROCESS_FORMAT_ELF) {
-        // @TODO: 解析 ELF 文件，获取入口点
-        return false;
+        Elf64_Ehdr elf_header = elf::parse_header(this->pobj);
+        if (elf_header.e_entry == 0) {
+            return false;
+        }
+        if (!elf::load(elf_header, this->pobj)) {
+            return false;
+        }
+        this->set_entry_point(elf_header.e_entry);
     } else if (this->get_format_type() == PROCESS_FORMAT_BIN) {
         // 二进制格式，入口点为 USER_BASE
         this->set_entry_point(USER_BASE);
     } else {
         return false; // 不支持的格式
+    }
+
+    U64 spa = this->alloc_stack(uroot);
+    if (!spa) {
+        return false;
     }
 
     return true;
@@ -51,8 +57,17 @@ bool Process::load(U64 user_image_start, U64 user_image_end) {
 U64 Process::read(U64 user_image_start, U64 user_image_end) {
     // 读取用户态程序实体
     Object *program_obj = new Object(USER_BASE);
-    program_obj->read_from_kernel_image(user_image_start, user_image_end);
-    program_obj->map_page(VM_READ | VM_WRITE | VM_USER | VM_EXEC);
+    program_obj->set_image(user_image_start, user_image_end);
+    if (this->get_format_type() == PROCESS_FORMAT_BIN) {
+        if (!program_obj->read_from_kernel_image(user_image_start, user_image_end) ||
+            !program_obj->map_page(VM_READ | VM_WRITE | VM_USER | VM_EXEC)) {
+            delete program_obj;
+            return 0;
+        }
+    } else if (!program_obj->init_page_table()) {
+        delete program_obj;
+        return 0;
+    }
     this->pobj = program_obj;
     return program_obj->get_page_root();
 }

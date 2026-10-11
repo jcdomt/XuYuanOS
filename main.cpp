@@ -87,7 +87,7 @@ extern "C" void kernel_main()
     uint64_t user_image_end = reinterpret_cast<uint64_t>(__user_image_end);
     // load_and_enter_user(user_image_start, user_image_end);
     Process *proc = Process::create_process();
-    proc->set_format_type(PROCESS_FORMAT_BIN);
+    proc->set_format_type(PROCESS_FORMAT_ELF);
     if (!proc->load(user_image_start, user_image_end)) {
         output_driver->write("Failed to load user process!\n");
     }

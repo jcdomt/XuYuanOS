@@ -22,6 +22,9 @@ enum ProcessFormatType {
 
 typedef U32 PID_T; // 进程 ID 类型
 
+struct Elf64_Ehdr;
+struct Elf64_Phdr;
+
 // 气死我了，锁还要自己实现
 // @TODO: 以后再实现一个简单的锁
 static struct PidGenerator {
@@ -84,3 +87,4 @@ class Process {
         U64 alloc_stack(U64 uroot);
         
 };
+

@@ -9,9 +9,11 @@ using namespace mm;
 
 bool Object::read_from_kernel_image(U64 start, U64 end) {
     U64 image_size = end - start;
-    if (image_size <= 0) {
+    if (end <= start) {
         return 0;
     }
+
+    set_image(start, end);
 
     if (phys_pages_head != nullptr) {
         this->cleanup(); // 如果已经有物理页，先清理
@@ -22,7 +24,8 @@ bool Object::read_from_kernel_image(U64 start, U64 end) {
         U64 phys_page = pmm::alloc_page();
         if (!phys_page) {
             // @TODO: 分配失败，清理已分配的页表和物理页
-            return 0;
+            this->cleanup();
+            return false;
         }
 
         U64 chunk_size = (image_size - offset) < PAGE_SIZE ? (image_size - offset) : PAGE_SIZE;
@@ -33,7 +36,7 @@ bool Object::read_from_kernel_image(U64 start, U64 end) {
         struct phys_page *new_page = new struct phys_page;
         new_page->phys_addr = phys_page;
         new_page->next = nullptr;
-        new_page->index = offset / PAGE_SIZE;
+        new_page->vaddr = base_vaddr + offset;
         if (phys_pages_head == nullptr) {
             last = phys_pages_head = new_page;
         } else {
@@ -42,6 +45,35 @@ bool Object::read_from_kernel_image(U64 start, U64 end) {
         }
     }
 
+    return true;
+}
+
+bool Object::init_page_table() {
+    if (page_root != 0) {
+        return true;
+    }
+    page_root = vmm::create_page_table();
+    return page_root != 0;
+}
+
+bool Object::map_physical_page(U64 vaddr, U64 phys_addr, U64 flags) {
+    if (vaddr % PAGE_SIZE != 0 || phys_addr % PAGE_SIZE != 0) {
+        return false;
+    }
+    if (!init_page_table()) {
+        return false;
+    }
+
+    vmm::map_page(page_root, vaddr, phys_addr, flags);
+
+    struct phys_page *new_page = new struct phys_page;
+    if (!new_page) {
+        return false;
+    }
+    new_page->vaddr = vaddr;
+    new_page->phys_addr = phys_addr;
+    new_page->next = phys_pages_head;
+    phys_pages_head = new_page;
     return true;
 }
 
@@ -66,9 +98,7 @@ bool Object::cleanup() {
 }
 
 bool Object::map_page(U64 flags) {
-    page_root = vmm::create_page_table();
-
-    if (page_root == 0)
+    if (!init_page_table())
         return false;
 
     if (base_vaddr % PAGE_SIZE != 0)
@@ -77,9 +107,7 @@ bool Object::map_page(U64 flags) {
     for (phys_page* i = phys_pages_head;
          i != nullptr;
          i = i->next) {
-        U64 vaddr = base_vaddr + i->index * PAGE_SIZE;
-
-        vmm::map_page(page_root, vaddr, i->phys_addr, flags);
+        vmm::map_page(page_root, i->vaddr, i->phys_addr, flags);
 
     }
 
