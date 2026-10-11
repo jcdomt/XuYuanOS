@@ -10,5 +10,4 @@
 #define S16 int16_t
 #define S8 int8_t
 
-#include <cstddef>
-#define size_t std::size_t
+#include <stddef.h>

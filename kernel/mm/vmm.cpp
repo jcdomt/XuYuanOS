@@ -23,3 +23,7 @@ void mm::vmm::map_page(uint64_t root, uint64_t virt_addr, uint64_t phys_addr, ui
 uint64_t mm::vmm::virt_to_phys(uint64_t root, uint64_t virt_addr) {
     return arch::virt_to_phys(root, virt_addr);
 }
+
+void mm::vmm::free_page_table(uint64_t root) {
+    arch::free_page_table(root);
+}

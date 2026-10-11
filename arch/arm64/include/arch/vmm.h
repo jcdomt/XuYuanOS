@@ -27,6 +27,7 @@ namespace arch {
     uint64_t create_page_table();   // 创建新的页表
     void map_page(uint64_t root, uint64_t va, uint64_t pa, uint64_t arm64_attrs); // 映射虚拟地址到物理地址
     uint64_t virt_to_phys(uint64_t root, uint64_t va);  // 虚拟地址转换为物理地址
+    void free_page_table(uint64_t root); // 清空页表
 
     // VmFlags -> ARM64 属性位 的翻译，架构层的核心职责
     uint64_t translate_flags(uint32_t vm_flags);    // 翻译虚拟内存标志为 ARM64 属性位

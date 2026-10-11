@@ -7,7 +7,7 @@
 
 #define KERNEL_HEAP_START 0xFFFF800000000000
 
-#define DataMemory(block) (reinterpret_cast<void*>(reinterpret_cast<uint64_t>(block) + sizeof(Block)))
+#define BlockDataPtr(block) (reinterpret_cast<void*>(reinterpret_cast<uint64_t>(block) + sizeof(Block)))
 #define BlockDataSize(block) (block->size * PAGE_SIZE)
 
 namespace mm::kheap {

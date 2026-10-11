@@ -28,5 +28,7 @@ namespace mm {
         void map_page(uint64_t root, uint64_t virt_addr, uint64_t phys_addr, uint32_t flags);
         // 虚拟地址转换为物理地址
         uint64_t  virt_to_phys(uint64_t root, uint64_t virt_addr);
+        // 清空页表
+        void free_page_table(uint64_t root);
     }
 }

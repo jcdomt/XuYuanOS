@@ -57,11 +57,11 @@ void *mm::kheap::alloc(size_t size)
                 curr->next = new_block;
                 curr->size = size;
                 curr->free = false;
-                return DataMemory(curr);
+                return BlockDataPtr(curr);
             } else {
                 // 不够分裂，就直接分配整个块
                 curr->free = false;
-                return DataMemory(curr);
+                return BlockDataPtr(curr);
             }
         }
     }

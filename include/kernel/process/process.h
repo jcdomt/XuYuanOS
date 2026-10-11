@@ -1,6 +1,7 @@
 #pragma once
 
 #include <utils/types.h>
+#include <utils/object.h>
 // #include <mutex>
 
 #define PROCESS_LOAD_BASE 0x40000000
@@ -42,6 +43,7 @@ class Process {
         PID_T ppid; // 父进程 ID
         ProcessState state; // 进程状态
         U64 uroot; // 用户态页表根地址
+        Object *pobj;
         U64 entry_point; // 用户态程序入口点
         ProcessFormatType format_type; // 程序格式类型
 
