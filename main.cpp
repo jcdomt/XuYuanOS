@@ -1,5 +1,5 @@
 #include <arch/arch.h>
-#include <board/qemu_virt.h>
+#include <board/console.h>
 
 #include <kernel/mm/pmm.h>
 #include <kernel/mm/vmm.h>
@@ -62,7 +62,8 @@ extern "C" void kernel_main()
     map_sect(text_start, text_end, VM_READ | VM_WRITE | VM_KERNEL | VM_EXEC);
     map_sect(rodata_start, rodata_end, VM_READ | VM_KERNEL);
     map_sect(data_start, data_end, VM_READ | VM_WRITE | VM_KERNEL);
-    mm::vmm::map_page(kroot, PL011_BASE + PHYS_OFFSET, PL011_BASE, VM_READ | VM_WRITE | VM_KERNEL);
+    mm::vmm::map_page(kroot, BOARD_UART_BASE + PHYS_OFFSET, BOARD_UART_BASE,
+                      VM_READ | VM_WRITE | VM_KERNEL | VM_DEVICE);
     U64 uroot = mm::vmm::create_page_table();
     arch::switch_page_tables(uroot, kroot);
     mm::vmm::set_global_kroot(kroot);

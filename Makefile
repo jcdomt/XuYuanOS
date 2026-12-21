@@ -1,4 +1,5 @@
 ARCH ?= arm64
+BOARD ?= qemu_virt
 
 include arch/$(ARCH)/toolchain.mk
 
@@ -8,8 +9,15 @@ CC      := $(CROSS_COMPILE)gcc
 CXX     := $(CROSS_COMPILE)g++
 LD      := $(CROSS_COMPILE)ld
 OBJCOPY := $(CROSS_COMPILE)objcopy
+NM      := $(CROSS_COMPILE)nm
 
 TOP := $(CURDIR)
+
+ifeq ($(BOARD),rk3566)
+	BOARD_FLAGS := -DXUYUAN_BOARD_RK3566
+else ifneq ($(BOARD),qemu_virt)
+	$(error Unsupported BOARD '$(BOARD)'; use qemu_virt or rk3566)
+endif
 
 # Debug
 DEBUG      ?= 0
@@ -37,6 +45,7 @@ CFLAGS := \
 	-fno-exceptions \
 	-fno-rtti \
 	-mgeneral-regs-only \
+	$(BOARD_FLAGS) \
 	$(DEBUG_FLAGS) \
 	-Wall \
 	-Wextra \
@@ -69,7 +78,7 @@ SUBDIRS := $(dir $(wildcard */Makefile))
 
 .PHONY: all clean run $(SUBDIRS)
 
-all: kernel.elf kernel.bin
+all: kernel.elf kernel.bin kernel.img
 
 # 当前目录源码编译
 
@@ -85,7 +94,7 @@ $(SUBDIRS):
 
 # Kernel
 
-kernel.elf: $(OBJS) $(SUBDIRS)
+kernel.elf: linker.ld $(OBJS) $(SUBDIRS)
 	$(LD) $(LDFLAGS) \
 		$(OBJS) \
 		$(shell find . -mindepth 2 -name '*.o') \
@@ -94,9 +103,29 @@ kernel.elf: $(OBJS) $(SUBDIRS)
 kernel.bin: kernel.elf
 	$(OBJCOPY) -O binary $< $@
 
+# U-Boot image
+MKIMAGE ?= mkimage
+
+kernel.img: kernel.bin kernel.elf
+	@set -e; \
+	symbols="$$($(NM) -n kernel.elf)"; \
+	load="$$(printf '%s\n' "$$symbols" | awk '$$3 == "__boot_start" { print "0x" $$1 }')"; \
+	entry="$$(printf '%s\n' "$$symbols" | awk '$$3 == "_start" { print "0x" $$1 }')"; \
+	test -n "$$load"; \
+	test -n "$$entry"; \
+	$(MKIMAGE) \
+		-A arm64 \
+		-O linux \
+		-T kernel \
+		-C none \
+		-a "$$load" \
+		-e "$$entry" \
+		-n "XuYuanOS" \
+		-d $< $@
+
 # Clean
 clean:
-	rm -f $(OBJS) $(OBJS:.o=.d) *.elf *.bin
+	rm -f $(OBJS) $(OBJS:.o=.d) *.elf *.bin *.img
 	@for dir in $(SUBDIRS); do \
 		$(MAKE) -C $$dir clean; \
 	done

@@ -1,3 +1,5 @@
+#ifndef XUYUAN_BOARD_RK3566
+
 #include <driver/uart/uart.h>
 #include <board/qemu_virt.h>
 
@@ -60,3 +62,5 @@ static int uart_driver_entry()
 
 // 注册到 .driver_init 段，由 driver_init_all() 统一初始化
 DRIVER_INIT(uart_driver_entry);
+
+#endif

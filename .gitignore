@@ -3,6 +3,7 @@
 *.d
 *.bin
 *.elf
+*.img
 
 compile_commands.json
 

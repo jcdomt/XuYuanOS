@@ -5,7 +5,7 @@
 
 #include <stdint.h>
 
-#include <string.h>
+#include <utils/string.h>
 #include <kernel/mm/pmm.h>
 #include <kernel/mm/vmm.h>
 #include <kernel/process/loader.h>
