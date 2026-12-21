@@ -10,7 +10,8 @@ SECTIONS
     . = 0x40080000;
     __boot_start = .;
     .boot : {
-        KEEP(*(.boot.text))        /* _start 必须排最前 */
+        KEEP(*(.boot.entry))       /* _start 排在其他引导代码之前 */
+        KEEP(*(.boot.text))
         . = ALIGN(16);
         KEEP(*(.boot.data))        /* 静态页表 */
         . = ALIGN(16);

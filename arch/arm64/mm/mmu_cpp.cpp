@@ -1,6 +1,6 @@
 #include <stdint.h>
 
-#include <board/qemu_virt.h>
+#include <board/console.h>
 
 #define U64 uint64_t
 
@@ -13,8 +13,8 @@ namespace {
     // 使用 2MB 的块映射内存
     constexpr U64 BLOCK_SIZE = 2 * 1024 * 1024;
 
-    // 对于设备内存，我们暂时定义设备内存仅为 QEMU 的 PL011 UART 寄存器的内存范围
-    constexpr U64 DEVICE_START = U64(PL011_BASE);
+    // 早期页表用 2 MiB 块；实际 UART 寄存器页可能不在块头。
+    constexpr U64 DEVICE_START = U64(BOARD_UART_BASE) & ~(BLOCK_SIZE - 1);
 
     // 内存半高地址 (+0xFFFF000000000000)
     constexpr U64 MEMORY_HALF_HIGH = U64(PHYS_OFFSET);

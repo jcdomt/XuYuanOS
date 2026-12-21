@@ -53,6 +53,8 @@ static void sync_handler(ExceptionContext *context)
             uint64_t far = read_far_el1();
             CharDeviceDriver::Default()->write("Unknown sync exception! EC=");
             CharDeviceDriver::Default()->puthex(ec);
+            CharDeviceDriver::Default()->write(" ESR=");
+            CharDeviceDriver::Default()->puthex(context->esr);
             CharDeviceDriver::Default()->write(" ELR=");
             CharDeviceDriver::Default()->puthex(context->elr);
             CharDeviceDriver::Default()->write(" FAR=");

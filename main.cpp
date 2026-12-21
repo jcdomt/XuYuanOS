@@ -1,12 +1,13 @@
 #include <arch/arch.h>
-#include <board/qemu_virt.h>
+#include <board/console.h>
 
 #include <kernel/mm/pmm.h>
 #include <kernel/mm/vmm.h>
+#include <kernel/mm/kheap.h>
 
 #include <driver/driver.h>
 #include <driver/char_driver.h>
-#include <kernel/loader.h>
+#include <kernel/process/process.h>
 
 // 链接脚本导出的 C++ 全局构造函数表
 typedef void (*InitFunc)();
@@ -61,9 +62,14 @@ extern "C" void kernel_main()
     map_sect(text_start, text_end, VM_READ | VM_WRITE | VM_KERNEL | VM_EXEC);
     map_sect(rodata_start, rodata_end, VM_READ | VM_KERNEL);
     map_sect(data_start, data_end, VM_READ | VM_WRITE | VM_KERNEL);
-    mm::vmm::map_page(kroot, PL011_BASE + PHYS_OFFSET, PL011_BASE, VM_READ | VM_WRITE | VM_KERNEL);
+    mm::vmm::map_page(kroot, BOARD_UART_BASE + PHYS_OFFSET, BOARD_UART_BASE,
+                      VM_READ | VM_WRITE | VM_KERNEL | VM_DEVICE);
     U64 uroot = mm::vmm::create_page_table();
     arch::switch_page_tables(uroot, kroot);
+    mm::vmm::set_global_kroot(kroot);
+
+    // 激活内核堆 kheap
+    mm::kheap::init();
 
     // 初始化各个模块注册在 init_array 的全局构造函数
     call_static_constructors();
@@ -72,7 +78,10 @@ extern "C" void kernel_main()
     driver_init_all();
 
     CharDeviceDriver *output_driver = CharDeviceDriver::Default();
-    output_driver->write("Hello XuYuanOS!\n");
+    output_driver->write("=============================================\n");
+    output_driver->write("              Hello XuYuanOS!\n");
+    output_driver->write("                     2026.12, coded by WZJian\n");
+    output_driver->write("=============================================\n");
 
     test();
 
@@ -80,7 +89,13 @@ extern "C" void kernel_main()
     extern char __user_image_end[];
     uint64_t user_image_start = reinterpret_cast<uint64_t>(__user_image_start);
     uint64_t user_image_end = reinterpret_cast<uint64_t>(__user_image_end);
-    load_and_enter_user(user_image_start, user_image_end);
+    // load_and_enter_user(user_image_start, user_image_end);
+    Process *proc = Process::create_process();
+    proc->set_format_type(PROCESS_FORMAT_ELF);
+    if (!proc->load(user_image_start, user_image_end)) {
+        output_driver->write("Failed to load user process!\n");
+    }
+    proc->start();
 
     while (true) {
         arch::wait_for_interrupt();

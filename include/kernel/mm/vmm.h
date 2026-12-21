@@ -13,13 +13,22 @@ enum VmFlags : uint32_t {
     VM_DEVICE = 1 << 5, // MMIO 设备内存
 };
 
+#define _4KB 0x1000
+
+
 namespace mm {
     namespace vmm {
+        extern uint64_t g_kroot; // 内核页表根地址
+        void  set_global_kroot(uint64_t kroot);
+
+
         // 创建新的页表
         uint64_t create_page_table();
         // 映射虚拟地址到物理地址
         void map_page(uint64_t root, uint64_t virt_addr, uint64_t phys_addr, uint32_t flags);
         // 虚拟地址转换为物理地址
         uint64_t  virt_to_phys(uint64_t root, uint64_t virt_addr);
+        // 清空页表
+        void free_page_table(uint64_t root);
     }
 }

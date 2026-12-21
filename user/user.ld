@@ -5,6 +5,6 @@ SECTIONS {
     .rodata : { 
         *(.rodata*)
     }
-    .data   : { *(.data*) }
-    .bss    : { *(.bss*) *(COMMON) }
+    .data ALIGN(0x1000) : { *(.data*) }
+    .bss : { *(.bss*) *(COMMON) }
 }

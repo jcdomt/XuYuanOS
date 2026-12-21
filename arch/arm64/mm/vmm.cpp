@@ -4,6 +4,7 @@
 
 #include <kernel/mm/pmm.h>
 #include <utils/string.h>
+#include <utils/types.h>
 
 #include <kernel/mm/vmm.h>
 
@@ -104,4 +105,30 @@ uint64_t arch::translate_flags(uint32_t vm_flags) {
         attrs |= PTE_ATTR_NORMAL; // 普通内存
     }
     return attrs;
+}
+
+// 释放页表及其所有下级页表，递归清理
+void arch::free_page_table(uint64_t root) {
+    PageTable *pgd = ptr(root);
+    for (int i = 0; i < ENTRIES; ++i) {
+        if (IS_VALID_PTE(pgd->entries[i]) && (pgd->entries[i] & PTE_TABLE)) {
+            uint64_t pud_pa = pgd->entries[i] & PTE_ADDR_MASK;
+            PageTable *pud = ptr(pud_pa);
+            for (int j = 0; j < ENTRIES; ++j) {
+                if (IS_VALID_PTE(pud->entries[j]) && (pud->entries[j] & PTE_TABLE)) {
+                    uint64_t pmd_pa = pud->entries[j] & PTE_ADDR_MASK;
+                    PageTable *pmd = ptr(pmd_pa);
+                    for (int k = 0; k < ENTRIES; ++k) {
+                        if (IS_VALID_PTE(pmd->entries[k]) && (pmd->entries[k] & PTE_TABLE)) {
+                            uint64_t pte_pa = pmd->entries[k] & PTE_ADDR_MASK;
+                            mm::pmm::free_page(pte_pa);
+                        }
+                    }
+                    mm::pmm::free_page(pmd_pa);
+                }
+            }
+            mm::pmm::free_page(pud_pa);
+        }
+    }
+    mm::pmm::free_page(root);
 }
