@@ -87,6 +87,7 @@ U64 Process::alloc_stack(U64 uroot) {
 }
 
 void Process::start() {
+    this->set_state(PROCESS_STATE_RUNNING);
     // 切换到用户态执行程序
     arch::enter_user_mode(this->pobj->get_page_root(), this->get_entry_point(), USER_STACK_TOP);
 }

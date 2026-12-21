@@ -77,7 +77,10 @@ extern "C" void kernel_main()
     driver_init_all();
 
     CharDeviceDriver *output_driver = CharDeviceDriver::Default();
-    output_driver->write("Hello XuYuanOS!\n");
+    output_driver->write("=============================================\n");
+    output_driver->write("              Hello XuYuanOS!\n");
+    output_driver->write("                     2026.12, coded by WZJian\n");
+    output_driver->write("=============================================\n");
 
     test();
 
