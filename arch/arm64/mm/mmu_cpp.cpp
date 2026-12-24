@@ -1,6 +1,6 @@
 #include <stdint.h>
 
-#include <board/console.h>
+#include <board/board.h>
 
 #define U64 uint64_t
 
