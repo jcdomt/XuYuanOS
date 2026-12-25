@@ -14,11 +14,27 @@
 
 using namespace mm;
 
+// 气死我了，锁还要自己实现
+// @TODO: 以后再实现一个简单的锁
+static struct PidGenerator {
+    PID_T next_pid;
+    PidGenerator() : next_pid(1) {}
+    PID_T generate() { 
+        // lock.lock();
+        next_pid++;
+        // lock.unlock();
+        return next_pid;
+     }
+    // std::mutex lock; // 保护 next_pid 的互斥锁
+} pid_generator;
+
 Process *Process::create_process(PID_T parent_pid) {
-    Process *process = new Process();
-    process->pid = pid_generator.generate();
-    process->ppid = parent_pid;
-    process->set_state(PROCESS_STATE_READY);
+    int pid = pid_generator.generate();
+    if (pid == 0) {
+        return nullptr;
+    }
+    Process *process = new Process(pid, parent_pid);
+    process->set_state(PROCESS_STATE_NEW);
     return process;
 }
 
@@ -51,6 +67,10 @@ bool Process::load(U64 user_image_start, U64 user_image_end) {
         return false;
     }
 
+    // 初始化 用户态进程上下文
+    arch::init_user_context(this->context, this->get_entry_point(), this->stack_pointer);
+
+    this->loaded_ = true;
     return true;
 }
 
@@ -80,6 +100,7 @@ U64 Process::alloc_stack(U64 uroot) {
     }
     memset((void *)(spa + PHYS_OFFSET), 0, 0x1000);
     vmm::map_page(uroot, USER_STACK_TOP - 0x1000, spa, VM_READ | VM_WRITE | VM_USER);
+    this->stack_phys = spa;
     this->stack_base = USER_STACK_TOP - 0x1000;
     this->stack_size = 0x1000;
     this->stack_pointer = USER_STACK_TOP;

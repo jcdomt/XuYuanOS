@@ -6,19 +6,19 @@ static constexpr int MAX_PROCESS_COUNT = 16;
 
 class ProcessScheduler {
     public:
-        virtual void init() = 0;
-        virtual Process *schedule() = 0;
-        virtual void add_process(Process *process);
-        virtual bool remove_process(Process *process);
-        virtual bool remove_process(PID_T pid);
+        virtual ~ProcessScheduler() = default;
+        bool publish(Process *p);
+        void dispatch_first();
 
-        virtual void uninstall() = 0;
+        Process *current() const { return current_process; }
     protected:
-        // 进程调度器的内部数据结构可以在子类中定义
-        struct ProcessListNode {
-            Process *process;
-            ProcessListNode *next;
-        } *process_list_head;
+        // 具体调度器只管理 READY 队列
+        virtual void enqueue_ready(Process *p) = 0;
+        virtual Process *take_next_ready() = 0; // 获取下一个READY的进程
+
+    private:
+        Process *current_process = nullptr;
+
 };
 
 void SetDefaultScheduler(ProcessScheduler *scheduler);

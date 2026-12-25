@@ -44,6 +44,7 @@ CFLAGS := \
 	-fno-asynchronous-unwind-tables \
 	-fno-exceptions \
 	-fno-rtti \
+	-fno-threadsafe-statics \
 	-mgeneral-regs-only \
 	$(BOARD_FLAGS) \
 	$(DEBUG_FLAGS) \

@@ -1,32 +1,28 @@
 #pragma once
 
-#include <kernel/process/sched_class/preemptive.h>
+#include <kernel/process/sched_class/round_robin.h>
 
-void PreemptiveScheduler::init() {
-    this->process_list_current = process_list_head;
+
+
+void RoundRobinScheduler::enqueue_ready(Process *p) {
+    // 进入READY队列
+    process_node *node = new process_node();
+    node->process = p;
+    node->next = nullptr;
+    if (this->head == nullptr) {
+        // 当队列为空时，将头节点设置为当前节点
+        this->head = node;
+    } else {
+        this->tail->next = node;
+    }
+    this->tail = node;
 }
 
-Process *PreemptiveScheduler::schedule() {
-    // 实现抢占式调度算法
-    ProcessListNode *current = process_list_current;
-    while (current != nullptr) {
-        if (current->process->get_state() == PROCESS_STATE_READY) {
-            process_list_current = current;
-            return current->process;
-        }
-        current = current->next;
+Process *RoundRobinScheduler::take_next_ready() {
+    if (this->head == nullptr) {
+        return nullptr;
     }
-    return nullptr; // 没有可运行的进程
-}
-
-void PreemptiveScheduler::uninstall() {
-    // 清理调度器资源
-    ProcessListNode *current = process_list_head;
-    while (current != nullptr) {
-        ProcessListNode *next = current->next;
-        delete current;
-        current = next;
-    }
-    process_list_head = nullptr;
-    process_list_current = nullptr;
+    Process *p = this->head->process;
+    this->head = this->head->next;
+    return p;
 }
