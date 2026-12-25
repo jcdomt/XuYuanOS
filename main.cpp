@@ -100,11 +100,11 @@ extern "C" void kernel_main()
     if (!proc->load(user_image_start, user_image_end)) {
         output_driver->write("Failed to load user process!\n");
     }
-    // 2. 二代使用 Process 模型加载进程
+    // 2. 二代使用 Process 模型加载进程，并直接交出CPU控制权
     // proc->start();
     /*********************************************************** */
     // 3. 三代使用RR进程调度器
-    static RoundRobinScheduler rr;
+    RoundRobinScheduler rr;
     SetDefaultScheduler(&rr);
     ProcessScheduler *scheduler = GetDefaultScheduler();
     if (!scheduler->publish(proc)) {

@@ -28,7 +28,8 @@ void ProcessScheduler::dispatch_first() {
     next->state = PROCESS_STATE_RUNNING;
     this->current_process = next;
 
-    arch::enter_user_mode(next->get_uroot(), next->get_entry_point(), next->stack_pointer);
+    // arch::enter_user_mode(next->get_uroot(), next->get_entry_point(), next->stack_pointer);
+    arch::enter_user_context(next->context, next->get_uroot());
 }
 
 

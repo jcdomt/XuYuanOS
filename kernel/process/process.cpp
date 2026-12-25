@@ -70,6 +70,8 @@ bool Process::load(U64 user_image_start, U64 user_image_end) {
     // 初始化 用户态进程上下文
     arch::init_user_context(this->context, this->get_entry_point(), this->stack_pointer);
 
+    this->context.x[16] = this->pid;    // 临时测试，将PID注入当前进程
+
     this->loaded_ = true;
     return true;
 }

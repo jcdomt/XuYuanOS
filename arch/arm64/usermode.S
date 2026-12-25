@@ -51,3 +51,22 @@ arch_enter_user_mode:
     msr spsr_el1, xzr
     msr sp_el0, x2
     eret
+
+.size arch_enter_user_mode, . - arch_enter_user_mode
+
+.global arch_enter_user_context
+.type arch_enter_user_context, %function
+arch_enter_user_context:
+    // x0 = UserContext 指针
+    // x1 = TTBR0 uroot
+    dsb sy
+    msr ttbr0_el1, x1
+    isb
+
+    tlbi vmalle1    // 失效当前核心的地址翻译
+    dsb sy
+    isb
+
+    b arch_jump_with_context
+
+.size arch_enter_user_context, . - arch_enter_user_context

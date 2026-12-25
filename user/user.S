@@ -6,6 +6,24 @@ _user_start:
     mov x2, #0
     mov x8, #1            // write
     svc #0
+
+    ldr x0, =pid_message
+    mov x1, #pid_message_len
+    mov x2, #0
+    mov x8, #1
+    svc #0              // PID
+
+    ldr x0, =pid_buffer
+    add w1, w16, #'0'
+    strb w1, [x0]
+
+    mov w1, #10             // '\n'
+    strb w1, [x0, #1]
+
+    mov x1, #2              // 一位数字 + 换行
+    mov x8, #1              // XuYuanOS WRITE
+    svc #0
+    
 echo_loop:
     ldr x0, =user_buffer
     mov x1, #1
@@ -21,6 +39,12 @@ user_message:
     .ascii "Hello from user mode!\n"
 user_message_len = . - user_message
 
+pid_message:
+    .ascii "The Process ID is: "
+pid_message_len = . - pid_message
+
 .section .data
 user_buffer:
     .skip 64
+pid_buffer:
+    .skip 20
