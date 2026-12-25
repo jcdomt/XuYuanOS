@@ -21,7 +21,7 @@ extern "C" void exception_dispatch(ExceptionType type, ExceptionContext *context
         break;
     case ExceptionType::IRQ:
         exception_irq_handler();
-        context->elr += 4;
+        // context->elr += 4;
         break;
     case ExceptionType::FIQ:
         exception_fiq_handler();
