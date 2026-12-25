@@ -104,7 +104,7 @@ exception_vector:
     str x30, [sp, #16 * 15] // 240
 
     // SP
-    add x0, sp, #288
+    mrs x0, sp_el0
     str x0, [sp, #16 * 15 + 8] // 248
 
     // ELR
@@ -150,10 +150,13 @@ exception_vector:
     ldp x28, x29, [sp, #16 * 14]
     ldr x30, [sp, #16 * 15] // 240
 
-    // 还原被一直当做中间变量的 x0
-    ldr x0, [sp, #16 * 15 + 32] // 272
-
     // SP
+    ldr x0, [sp, #16 * 15 + 8]  // 248
+    msr sp_el0, x0
+
+    // 还原被一直当做中间变量的 x0
+    ldr x0, [sp, 0] // 0
+    
     add sp, sp, #288
 
     eret
