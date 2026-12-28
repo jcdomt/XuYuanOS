@@ -9,6 +9,7 @@ class ProcessScheduler {
         virtual ~ProcessScheduler() = default;
         bool publish(Process *p);
         void dispatch_first();
+        void schedule(UserContext &frame);
 
         Process *current() const { return current_process; }
     protected:

@@ -129,7 +129,7 @@ void Process::clean() {
     }
 
     if (this->stack_base) {
-        pmm::free_page(this->stack_base - PHYS_OFFSET);
+        pmm::free_page(stack_phys);
         this->stack_base = 0;
         this->stack_size = 0;
         this->stack_pointer = 0;

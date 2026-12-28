@@ -104,10 +104,15 @@ extern "C" void kernel_main()
     // proc->start();
     /*********************************************************** */
     // 3. 三代使用RR进程调度器
+    Process *proc_1 = Process::create_process();
+    proc_1->set_format_type(PROCESS_FORMAT_ELF);
+    if (!proc_1->load(user_image_start, user_image_end)) {
+        output_driver->write("Failed to load user process!\n");
+    }
     RoundRobinScheduler rr;
     SetDefaultScheduler(&rr);
     ProcessScheduler *scheduler = GetDefaultScheduler();
-    if (!scheduler->publish(proc)) {
+    if ((!scheduler->publish(proc)) || (!scheduler->publish(proc_1))) {
         output_driver->write("Failed to publish process~!\n");
     } else {
         scheduler->dispatch_first();

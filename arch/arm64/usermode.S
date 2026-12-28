@@ -70,3 +70,13 @@ arch_enter_user_context:
     b arch_jump_with_context
 
 .size arch_enter_user_context, . - arch_enter_user_context
+
+.global arch_save_user_context
+.type arch_save_user_context, %function
+arch_save_user_context:
+    // x0 = UserContext 指针
+    // x1 = Frame 快照指针
+    // 需要将 Frame 保存到 UserContext
+    
+
+.size arch_save_user_context, . - arch_save_user_context

@@ -23,6 +23,9 @@ Process *RoundRobinScheduler::take_next_ready() {
         return nullptr;
     }
     Process *p = this->head->process;
-    this->head = this->head->next;
+    process_node *h = this->head;
+    this->head = h->next;
+    delete h;
+
     return p;
 }

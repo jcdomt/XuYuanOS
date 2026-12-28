@@ -32,6 +32,31 @@ void ProcessScheduler::dispatch_first() {
     arch::enter_user_context(next->context, next->get_uroot());
 }
 
+void ProcessScheduler::schedule(UserContext &frame) {
+    Process *next = take_next_ready();
+    if (!next) {
+        return;
+    }
+
+    // 如果存在可以被调度的进程
+    // 终止当前正在运行的进程，设置为 READY
+    Process *cur = this->current();
+    cur->set_state(PROCESS_STATE_READY);
+    // 保存当前进程的上下文
+    arch::save_user_context(cur->context, frame);
+    // 重新加入当前进程
+    enqueue_ready(cur);
+    // 将控制权交给下一个进程
+    next->set_state(PROCESS_STATE_RUNNING);
+    this->current_process = next;
+    if (cur->get_uroot() != next->get_uroot()) {
+        arch::switch_user_address_space(next->get_uroot());
+    }
+
+    // 将新进程恢复
+    arch::restore_user_context(frame, next->context);
+}
+
 
 static ProcessScheduler *default_scheduler = nullptr;
 void SetDefaultScheduler(ProcessScheduler *scheduler) {
