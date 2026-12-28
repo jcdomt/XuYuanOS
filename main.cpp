@@ -64,8 +64,27 @@ extern "C" void kernel_main()
     map_sect(rodata_start, rodata_end, VM_READ | VM_KERNEL);
     map_sect(data_start, data_end, VM_READ | VM_WRITE | VM_KERNEL);
     // 切到正式页表后，仍需保留当前板级串口的 MMIO 映射。
-    mm::vmm::map_page(kroot, BOARD_UART_BASE + PHYS_OFFSET, BOARD_UART_BASE,
-                      VM_READ | VM_WRITE | VM_KERNEL | VM_DEVICE);
+    // mm::vmm::map_page(kroot, BOARD_UART_BASE + PHYS_OFFSET, BOARD_UART_BASE,
+    //                   VM_READ | VM_WRITE | VM_KERNEL | VM_DEVICE);
+    constexpr U64 page_size = 0x1000;
+    constexpr U64 page_mask = ~(page_size - 1);
+
+    auto map_board_mmio = [&](U64 base, U64 size) {
+        // 同一份清单已在 boot_setup_mmu() 检查过：
+        // size 非零，且 base + (size - 1) 不溢出。
+        const U64 first = base & page_mask;
+        const U64 last  = (base + (size - 1)) & page_mask;
+
+        for (U64 pa = first;; pa += page_size) {
+            mm::vmm::map_page(kroot, pa + PHYS_OFFSET, pa,
+                            VM_READ | VM_WRITE | VM_KERNEL | VM_DEVICE);
+            if (pa == last) break;
+        }
+    };
+
+    #define ADD_BOARD_MMIO(base, size) map_board_mmio((base), (size));
+        BOARD_DEVICES(ADD_BOARD_MMIO)
+    #undef ADD_BOARD_MMIO
 
     U64 uroot = mm::vmm::create_page_table();
     arch::switch_page_tables(uroot, kroot);

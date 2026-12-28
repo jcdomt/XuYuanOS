@@ -23,3 +23,6 @@
 #define UART_LSR_DR   (1 << 0)
 #define UART_LSR_THRE (1 << 5)
 #define UART_LSR_TEMT (1 << 6)
+
+#define BOARD_DEVICES(ADD_BOARD_DEVICE) \
+    ADD_BOARD_MMIO(UART2_BASE, 0x1000UL)

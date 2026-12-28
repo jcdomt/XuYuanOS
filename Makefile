@@ -134,7 +134,7 @@ clean:
 # Run
 QEMU ?= qemu-system-aarch64
 
-QEMU_MACHINE := -M virt
+QEMU_MACHINE := -M virt,gic-version=2
 QEMU_CPU := -cpu cortex-a53
 QEMU_MEMORY := -m 512M
 QEMU_CONSOLE := -nographic

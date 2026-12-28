@@ -15,6 +15,8 @@ SECTIONS
         . = ALIGN(16);
         KEEP(*(.boot.data))        /* 静态页表 */
         . = ALIGN(16);
+        KEEP(*(.boot.board_devices)) /* 板级设备 */
+        . = ALIGN(16);
         __boot_stack_bottom = .;
         . += 0x4000;               /* 16KB 引导栈 */
         __boot_stack_top = .;

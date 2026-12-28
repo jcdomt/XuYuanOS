@@ -4,6 +4,22 @@
 
 #define U64 uint64_t
 
+// 将设备地址传入 boot 的 board_devices 节
+struct BoardMmioRegion {
+    U64 base;  // 物理地址
+    U64 size;  // 字节数
+};
+
+#define ADD_BOARD_MMIO(base, size) \
+    { static_cast<U64>(base), static_cast<U64>(size) },
+
+alignas(8) static const BoardMmioRegion board_devices[]
+    __attribute__((section(".boot.board_devices"), used)) = {
+    BOARD_DEVICES(ADD_BOARD_MMIO)
+};
+
+#undef ADD_BOARD_MMIO
+
 extern "C" __attribute__((noreturn)) void arch_enable_mmu(U64 low, U64 high);
 
 namespace {
@@ -14,7 +30,7 @@ namespace {
     constexpr U64 BLOCK_SIZE = 2 * 1024 * 1024;
 
     // 早期页表用 2 MiB 块；实际 UART 寄存器页可能不在块头。
-    constexpr U64 DEVICE_START = U64(BOARD_UART_BASE) & ~(BLOCK_SIZE - 1);
+    // constexpr U64 DEVICE_START = U64(BOARD_UART_BASE) & ~(BLOCK_SIZE - 1);
 
     // 内存半高地址 (+0xFFFF000000000000)
     constexpr U64 MEMORY_HALF_HIGH = U64(PHYS_OFFSET);
@@ -84,10 +100,54 @@ extern "C" __attribute__((noreturn,section(".boot.text"))) void boot_setup_mmu()
     L1_LOW[idx(RAM_START, 1)] = U64(L2_RAM_LOW) | TABLE_DESC;
 
     // 低地址设备内存映射
-    L2_DEVICE[idx(DEVICE_START, 2)] = DEVICE_START | DEVICE_BLOCK;
-    L1_LOW[idx(DEVICE_START, 1)] = U64(L2_DEVICE) | TABLE_DESC;
-    // 顺便往高地址也映射一份，方便内核访问
-    L1_HIGH[idx(DEVICE_START, 1)] = U64(L2_DEVICE) | TABLE_DESC;
+    // L2_DEVICE[idx(DEVICE_START, 2)] = DEVICE_START | DEVICE_BLOCK;
+    // L1_LOW[idx(DEVICE_START, 1)] = U64(L2_DEVICE) | TABLE_DESC;
+    // // 顺便往高地址也映射一份，方便内核访问
+    // L1_HIGH[idx(DEVICE_START, 1)] = U64(L2_DEVICE) | TABLE_DESC;
+    // 遍历 board_devices，完成地址映射
+    const U64 device_table = U64(L2_DEVICE) | TABLE_DESC;
+    const U64 block_mask = ~(BLOCK_SIZE - 1);
+    constexpr U64 max_addr = ~U64{0};
+
+    for (const auto& node : board_devices) {
+        // 先检查 size == 0，避免 size - 1 下溢。
+        // 再用减法判断加法是否会溢出。
+        if (node.size == 0 || node.size - 1 > max_addr - node.base) {
+            continue;
+        }
+
+        const U64 first = node.base & block_mask;
+        const U64 last  = (node.base + (node.size - 1)) & block_mask;
+
+        // 现有启动代码只在一个 L0 窗口内建表。
+        // 用完整窗口号比较，不用只取 9 位的 idx()。
+        if ((first >> 39) != (RAM_START >> 39) ||
+            (last >> 30) != (first >> 30)) {
+                continue;
+        }
+
+        const U64 l1 = idx(first, 1);
+
+        // 不覆盖 RAM 表，也不把同一张 L2_DEVICE 挂到第二个 L1。
+        for (U64 i = 0; i < 512; ++i) {
+            if (i != l1 &&
+                (L1_LOW[i] == device_table || L1_HIGH[i] == device_table)) {
+                continue;
+            }
+        }
+        if ((L1_LOW[l1] != 0 && L1_LOW[l1] != device_table) ||
+            (L1_HIGH[l1] != 0 && L1_HIGH[l1] != device_table)) {
+                continue;
+        }
+
+        for (U64 block = first;; block += BLOCK_SIZE) {
+            L2_DEVICE[idx(block, 2)] = block | DEVICE_BLOCK;
+            if (block == last) break;
+        }
+
+        L1_LOW[l1]  = device_table;
+        L1_HIGH[l1] = device_table;
+    }
 
     // 高半内核内存映射
     // 对于高半地址 0xFFFF000040080000，L0=0, L1=1, L2=0
