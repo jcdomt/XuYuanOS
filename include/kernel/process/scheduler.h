@@ -3,6 +3,8 @@
 #include <kernel/process/process.h>
 
 static constexpr int MAX_PROCESS_COUNT = 16;
+// 一个进程能拥有的时间片
+static constexpr int ORIGIN_TIME_SLICE = 1;
 
 class ProcessScheduler {
     public:
@@ -10,6 +12,9 @@ class ProcessScheduler {
         bool publish(Process *p);
         void dispatch_first();
         void schedule(UserContext &frame);
+        void reschedule_if_needed(UserContext &frame);
+
+        void on_tick();
 
         Process *current() const { return current_process; }
     protected:
@@ -19,7 +24,7 @@ class ProcessScheduler {
 
     private:
         Process *current_process = nullptr;
-
+        bool need_resched = false;
 };
 
 void SetDefaultScheduler(ProcessScheduler *scheduler);

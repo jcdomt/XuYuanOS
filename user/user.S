@@ -7,7 +7,7 @@ _user_start:
     mov x8, #1            // write
     svc #0
     
-    // b pid_loop      // 是否陷入无限pid打印,测试进程切换
+    b pid_loop      // 是否陷入无限pid打印,测试进程切换
 
     bl print_pid
 
@@ -27,7 +27,7 @@ pid_loop:
     bl print_pid
     // 打印完自己的pid后 尝试发起 YIELD 调用
     mov x8, #16
-    svc #0
+    // svc #0
     b pid_loop
 
 print_pid:

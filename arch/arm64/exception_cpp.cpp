@@ -2,6 +2,7 @@
 #include <kernel/exception.h>
 
 #include <driver/char_driver.h>
+#include <kernel/process/scheduler.h>
 
 void arch_syscall_handler(ExceptionContext *context);
 
@@ -20,7 +21,11 @@ extern "C" void exception_dispatch(ExceptionType type, ExceptionContext *context
         sync_handler(context);
         break;
     case ExceptionType::IRQ:
-        exception_irq_handler();
+        exception_irq_handler(context);
+        if ((context->spsr & 0x1fu) == 0) {  // 返回 AArch64 EL0t
+            if (auto *scheduler = GetDefaultScheduler())
+                scheduler->reschedule_if_needed(*context);
+            }
         // context->elr += 4;
         break;
     case ExceptionType::FIQ:

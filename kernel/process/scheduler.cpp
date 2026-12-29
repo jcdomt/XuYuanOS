@@ -48,6 +48,7 @@ void ProcessScheduler::schedule(UserContext &frame) {
     enqueue_ready(cur);
     // 将控制权交给下一个进程
     next->set_state(PROCESS_STATE_RUNNING);
+    next->time_slice = ORIGIN_TIME_SLICE;
     this->current_process = next;
     if (cur->get_uroot() != next->get_uroot()) {
         arch::switch_user_address_space(next->get_uroot());
@@ -55,6 +56,20 @@ void ProcessScheduler::schedule(UserContext &frame) {
 
     // 将新进程恢复
     arch::restore_user_context(frame, next->context);
+}
+
+void ProcessScheduler::reschedule_if_needed(UserContext &frame) {
+    if (this->need_resched) this->schedule(frame);
+}
+
+void ProcessScheduler::on_tick() {
+    Process *cur = this->current();
+    if (!cur) return;
+    cur->time_slice--;
+    if (cur->time_slice == 0) {
+        // 时间片耗尽，需要重新调度
+        this->need_resched = true;
+    }
 }
 
 

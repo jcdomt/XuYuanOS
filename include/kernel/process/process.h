@@ -46,7 +46,9 @@ class Process {
         
         // 调度器使用
         bool loaded_ = false;
-        Process *ready_next_ = nullptr;
+        // Process *ready_next_ = nullptr;
+        // 剩余时间片
+        int time_slice = 1;
         friend class ProcessScheduler;
 
     public:

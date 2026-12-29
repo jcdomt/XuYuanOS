@@ -19,7 +19,7 @@ void exception_sync_handler(ExceptionContext *ctx)
     // out->write("\n");
 }
 
-void exception_irq_handler()
+void exception_irq_handler(ExceptionContext *ctx)
 {
     Interrupt::Dispatch();
 }
