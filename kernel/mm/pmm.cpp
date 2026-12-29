@@ -1,7 +1,7 @@
 // 物理页帧分配器
 // 初版先使用 bitmap 来管理物理页帧的分配情况，后续可以考虑使用 buddy system 来优化内存分配效率
 
-#include <board/qemu_virt.h>
+#include <board/board.h>
 
 #include <utils/string.h>
 #include <utils/math.h>
@@ -17,18 +17,18 @@ static uint64_t next_free_hint = 0; // 下一个空闲页的索引
 
 // 物理页帧分配器初始化
 // reserved_end 是内核保留内存的结束地址，物理页帧分配器不会分配保留内存中的页帧
-void mm::pmm::init(uint64_t mem_start, uint64_t mem_end, uint64_t reserved_end) {
+void mm::pmm::init(uint64_t mem_start, uint64_t mem_end) {
     (void)mem_start;
 
-    base_addr = (reserved_end + PAGE_SIZE - 1) & ~(PAGE_SIZE - 1); // 对齐到页边界
+    base_addr = align_up(mem_start, PAGE_SIZE); // 对齐到页边界
     total_pages = (mem_end - base_addr) / PAGE_SIZE;
 
     // bitmap 自身在内核空间的 最前端，直接标记为已分配
     // 将内核bitmap表本身加载到高地址
-    bitmap = reinterpret_cast<uint8_t *>(base_addr + PHYS_OFFSET);
+    bitmap = reinterpret_cast<uint8_t *>(base_addr + MEMORY_HIGH_ADDR);
     // 计算 bitmap 所需的字节数
-    uint64_t bitmap_size = CEIL_DIV(total_pages, 8); // 计算 bitmap 所需的字节数，+7 是为了向上取整
-    memset(bitmap, 0xFF, bitmap_size); // 初始化为已分配
+    uint64_t bitmap_size = CEIL_DIV(total_pages, 8); // 计算 bitmap 所需的字节数（向上取整）
+    memset(bitmap, 0xFF, bitmap_size); // 将 bitmap 自己的空间初始化为已分配
 
     // 标记保留内存范围内的页为已分配
     uint64_t bitmap_pages = CEIL_DIV(bitmap_size, PAGE_SIZE);

@@ -4,7 +4,7 @@
 
 namespace mm {
     namespace pmm {
-        void init(uint64_t mem_start, uint64_t mem_end, uint64_t reserved_end);
+        void init(uint64_t mem_start, uint64_t mem_end);
         
         uint64_t alloc_page();
         void free_page(uint64_t addr);

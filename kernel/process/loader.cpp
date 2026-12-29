@@ -21,7 +21,7 @@ int load_and_enter_user(U64 user_image_start, U64 user_image_end)
     U64 uroot = mm::vmm::create_page_table();
     for(U64 off = 0; off < size; off += 0x1000) {
         U64 pa = mm::pmm::alloc_page();
-        void *kva = (void *)(pa + PHYS_OFFSET);
+        void *kva = (void *)(pa + MEMORY_HIGH_ADDR);
         memset(kva, 0, 0x1000);
         // 如果是最后一个块，可能不足 4KB
         U64 chunk = (size - off) < 0x1000 ? (size - off) : 0x1000;
@@ -31,7 +31,7 @@ int load_and_enter_user(U64 user_image_start, U64 user_image_end)
 
     // 用户栈
     U64 spa = mm::pmm::alloc_page();
-    memset((void *)(spa + PHYS_OFFSET), 0, 0x1000);
+    memset((void *)(spa + MEMORY_HIGH_ADDR), 0, 0x1000);
     mm::vmm::map_page(uroot, USER_STACK_TOP - 0x1000, spa, VM_READ | VM_WRITE | VM_USER);
 
     arch::enter_user_mode(uroot, USER_BASE, USER_STACK_TOP);

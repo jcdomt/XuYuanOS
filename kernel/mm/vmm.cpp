@@ -16,8 +16,8 @@ uint64_t mm::vmm::create_page_table() {
 }
 
 void mm::vmm::map_page(uint64_t root, uint64_t virt_addr, uint64_t phys_addr, uint32_t flags) {
-    uint64_t arm64_attrs = arch::translate_flags(flags);
-    arch::map_page(root, virt_addr, phys_addr, arm64_attrs);
+    uint64_t arch_attrs = arch::translate_flags(flags);
+    arch::map_page(root, virt_addr, phys_addr, arch_attrs);
 }
 
 uint64_t mm::vmm::virt_to_phys(uint64_t root, uint64_t virt_addr) {

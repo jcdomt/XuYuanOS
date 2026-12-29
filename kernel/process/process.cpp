@@ -100,7 +100,7 @@ U64 Process::alloc_stack(U64 uroot) {
     if (!spa) {
         return 0;
     }
-    memset((void *)(spa + PHYS_OFFSET), 0, 0x1000);
+    memset((void *)(spa + MEMORY_HIGH_ADDR), 0, 0x1000);
     vmm::map_page(uroot, USER_STACK_TOP - 0x1000, spa, VM_READ | VM_WRITE | VM_USER);
     this->stack_phys = spa;
     this->stack_base = USER_STACK_TOP - 0x1000;

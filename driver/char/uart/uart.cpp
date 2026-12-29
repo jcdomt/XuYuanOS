@@ -3,7 +3,7 @@
 #include <driver/uart/uart.h>
 #include <board/qemu_virt.h>
 
-volatile unsigned int *uart = (volatile unsigned int *)(PL011_BASE + PHYS_OFFSET);
+volatile unsigned int *uart = (volatile unsigned int *)(PL011_BASE + MEMORY_HIGH_ADDR);
 
 static inline void uart_raw_putc(char c)
 {

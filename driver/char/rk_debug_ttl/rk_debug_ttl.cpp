@@ -19,7 +19,7 @@ static inline char rk_debug_ttl_getc(volatile unsigned int *reg)
 
 int RK356xDebugTTL::init()
 {
-    this->uart2_base = (volatile unsigned int *)(UART2_BASE  + PHYS_OFFSET);
+    this->uart2_base = (volatile unsigned int *)(UART2_BASE  + MEMORY_HIGH_ADDR);
     setName("rk356x_debug_ttl");
     int id = CharDeviceDriver::Class().Register(this);
     CharDeviceDriver::Class().SetDefault(id);

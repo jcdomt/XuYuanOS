@@ -1,6 +1,7 @@
 #include <arch/arch.h>
 #include <board/board.h>
 
+#include <kernel/mm/mm.h>
 #include <kernel/mm/pmm.h>
 #include <kernel/mm/vmm.h>
 #include <kernel/mm/kheap.h>
@@ -48,35 +49,37 @@ extern "C" void kernel_main()
     U64 data_end = reinterpret_cast<U64>(__data_end);
 
     // 先初始化内存管理器
-    mm::pmm::init(mem_start, mem_end, kernel_end - PHYS_OFFSET);
+    // pmm 中为物理内存，均为低半区，reserved_end 为 boot+kernel 的末尾，这块区域拒绝分配
+    // mm::pmm::init(mem_start, mem_end, kernel_end - MEMORY_HIGH_ADDR);
+    mm::pmm::init(kernel_end - MEMORY_HIGH_ADDR, mem_end);
 
     // 建立内核 VMM 表
     uint64_t kroot = mm::vmm::create_page_table();
-    for (uint64_t addr = mem_start; addr < mem_end; addr += 0x1000) {
-        mm::vmm::map_page(kroot, addr + PHYS_OFFSET, addr, VM_READ | VM_WRITE | VM_KERNEL);
+    for (uint64_t addr = mem_start; addr < mem_end; addr += mm::PAGE_SIZE) {
+        mm::vmm::map_page(kroot, addr + MEMORY_HIGH_ADDR, addr, VM_READ | VM_WRITE | VM_KERNEL);
     }
     auto map_sect = [&](uint64_t s, uint64_t e, uint32_t f) {
-        for (uint64_t addr = s; addr < e; addr += 0x1000) {
-            mm::vmm::map_page(kroot, addr, addr - PHYS_OFFSET, f);
+        for (uint64_t addr = s; addr < e; addr += mm::PAGE_SIZE) {
+            mm::vmm::map_page(kroot, addr, addr - MEMORY_HIGH_ADDR, f);
         }
     };
     map_sect(text_start, text_end, VM_READ | VM_WRITE | VM_KERNEL | VM_EXEC);
     map_sect(rodata_start, rodata_end, VM_READ | VM_KERNEL);
     map_sect(data_start, data_end, VM_READ | VM_WRITE | VM_KERNEL);
     // 切到正式页表后，仍需保留当前板级串口的 MMIO 映射。
-    // mm::vmm::map_page(kroot, BOARD_UART_BASE + PHYS_OFFSET, BOARD_UART_BASE,
+    // mm::vmm::map_page(kroot, BOARD_UART_BASE + MEMORY_HIGH_ADDR, BOARD_UART_BASE,
     //                   VM_READ | VM_WRITE | VM_KERNEL | VM_DEVICE);
-    constexpr U64 page_size = 0x1000;
-    constexpr U64 page_mask = ~(page_size - 1);
+    constexpr U64 page_mask = ~(mm::PAGE_SIZE - 1);
 
     auto map_board_mmio = [&](U64 base, U64 size) {
         // 同一份清单已在 boot_setup_mmu() 检查过：
         // size 非零，且 base + (size - 1) 不溢出。
+        // 使用掩码去除页内偏移，算出初始页和终止页
         const U64 first = base & page_mask;
         const U64 last  = (base + (size - 1)) & page_mask;
 
-        for (U64 pa = first;; pa += page_size) {
-            mm::vmm::map_page(kroot, pa + PHYS_OFFSET, pa,
+        for (U64 pa = first;; pa += mm::PAGE_SIZE) {
+            mm::vmm::map_page(kroot, pa + MEMORY_HIGH_ADDR, pa,
                             VM_READ | VM_WRITE | VM_KERNEL | VM_DEVICE);
             if (pa == last) break;
         }

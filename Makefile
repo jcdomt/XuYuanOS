@@ -81,6 +81,17 @@ SUBDIRS := $(dir $(wildcard */Makefile))
 
 all: kernel.elf kernel.bin kernel.img
 
+# 编译链接脚本
+LAYOUT_HEADER := arch/$(ARCH)/include/board/common.h
+LINKER_SCRIPT := linker.gen.ld
+LDFLAGS := -T $(LINKER_SCRIPT) -nostdlib
+
+# 把这条规则放在 all 之后
+$(LINKER_SCRIPT): linker.ld $(LAYOUT_HEADER)
+	$(CC) -E -P -x assembler-with-cpp $(BOARD_FLAGS) \
+		-Iarch/$(ARCH)/include $< -o $@
+
+
 # 当前目录源码编译
 
 %.o: %.cpp
@@ -95,7 +106,7 @@ $(SUBDIRS):
 
 # Kernel
 
-kernel.elf: linker.ld $(OBJS) $(SUBDIRS)
+kernel.elf: $(LINKER_SCRIPT) $(OBJS) $(SUBDIRS)
 	$(LD) $(LDFLAGS) \
 		$(OBJS) \
 		$(shell find . -mindepth 2 -name '*.o') \

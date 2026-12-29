@@ -19,6 +19,9 @@ namespace arch {
     constexpr int ENTRIES = 512;                            // 每个页表有 512 个条目
 
     // 四个级别的索引提取
+    static inline __attribute__((always_inline)) uint64_t idx(uint64_t addr, uint64_t level) {
+        return (addr >> (39 - level * 9)) & 0x1FF;
+    }
     inline int pgd_idx(uint64_t va) { return (va >> 39) & 0x1FF; }  // 页全局目录索引
     inline int pud_idx(uint64_t va) { return (va >> 30) & 0x1FF; }  // 页上级目录索引
     inline int pmd_idx(uint64_t va) { return (va >> 21) & 0x1FF; }  // 页中间目录索引

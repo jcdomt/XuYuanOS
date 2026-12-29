@@ -1,16 +1,18 @@
+#include <board/board.h>
+
 ENTRY(_start)
 
-KERNEL_VBASE = 0xFFFF000000000000;
-
+KERNEL_VBASE = MEMORY_HIGH_ADDR;
 SECTIONS
 {
-    __mem_start = 0x40000000;
+    __mem_start = MEM_START;
 
     /* 引导段：VMA = LMA = 物理 */
-    . = 0x40080000;
+    . = BOOT_ADDR;
     __boot_start = .;
     .boot : {
         KEEP(*(.boot.entry))       /* _start 排在其他引导代码之前 */
+        . = ALIGN(16);
         KEEP(*(.boot.text))
         . = ALIGN(16);
         KEEP(*(.boot.data))        /* 静态页表 */
@@ -25,6 +27,8 @@ SECTIONS
     __boot_end = .;
 
     /* 内核主体：高半 VMA，LMA 物理连续 */
+    /* 在高半区仍然映射了 boot 部分，所以 KERNEL_VBASE + __boot_start 到 KERNEL_VBASE + __boot_end 仍然是boot,kernel从__boot_end + KERNEL_VBASE 开始 */ 
+    /* 在开启MMU后，CPU会跳转到高半区寻找内核 */
     . = . + KERNEL_VBASE;
     __kernel_start = .;
 

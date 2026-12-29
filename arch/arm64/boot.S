@@ -70,6 +70,6 @@ high_entry:
     // 进入 C/C++ 内核
     bl kernel_main
 
-1:
+3:
     wfe
-    b 1b
+    b 3b

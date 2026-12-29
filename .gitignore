@@ -6,5 +6,6 @@
 *.img
 
 compile_commands.json
+linker.gen.ld
 
 .cache

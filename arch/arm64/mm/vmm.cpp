@@ -17,7 +17,7 @@ struct PageTable {
 constexpr size_t PAGE_TABLE_SIZE = sizeof(PageTable);
 
 static PageTable *ptr(uint64_t phys_addr) {
-    return reinterpret_cast<PageTable *>(phys_addr + PHYS_OFFSET);
+    return reinterpret_cast<PageTable *>(phys_addr + MEMORY_HIGH_ADDR);
 }
 
 uint64_t arch::create_page_table() {
