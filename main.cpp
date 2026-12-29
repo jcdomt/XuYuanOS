@@ -139,7 +139,7 @@ extern "C" void kernel_main()
         output_driver->write("Failed to publish process~!\n");
     } else {
         arch::mask_local_irq();
-        if (kernel_timer::start(10))
+        if (kernel_timer::start(40))
             arch::unmask_local_irq();
         scheduler->dispatch_first();
         output_driver->write("Failed to dispatch first process~!\n");

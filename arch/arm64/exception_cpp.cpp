@@ -4,7 +4,7 @@
 #include <driver/char_driver.h>
 #include <kernel/process/scheduler.h>
 
-void arch_syscall_handler(ExceptionContext *context);
+bool arch_syscall_handler(ExceptionContext *context);
 
 extern "C" void exception_dispatch(ExceptionType type, ExceptionContext *context);
 
@@ -14,8 +14,14 @@ static inline uint64_t read_far_el1() {
     uint64_t v; asm volatile("mrs %0, far_el1" : "=r"(v)); return v;
 }
 
+namespace {
+    bool g_reschedule;
+    bool g_reschedule_in_need;
+}
+
 extern "C" void exception_dispatch(ExceptionType type, ExceptionContext *context)
 {
+    g_reschedule = g_reschedule_in_need = false;
     switch (type) {
     case ExceptionType::SYNC:
         sync_handler(context);
@@ -23,9 +29,9 @@ extern "C" void exception_dispatch(ExceptionType type, ExceptionContext *context
     case ExceptionType::IRQ:
         exception_irq_handler(context);
         if ((context->spsr & 0x1fu) == 0) {  // 返回 AArch64 EL0t
-            if (auto *scheduler = GetDefaultScheduler())
-                scheduler->reschedule_if_needed(*context);
-            }
+            g_reschedule = true;
+            g_reschedule_in_need = true;
+        }
         // context->elr += 4;
         break;
     case ExceptionType::FIQ:
@@ -40,6 +46,10 @@ extern "C" void exception_dispatch(ExceptionType type, ExceptionContext *context
         ((CharDeviceDriver*)CharDeviceDriver::Class().GetDefault())->write("Unknown exception type!\n");
         context->elr += 4;
     }
+    if (g_reschedule) {
+        auto s = GetDefaultScheduler();
+        s->schedule(*context, g_reschedule_in_need);
+    }
 }
 
 static void sync_handler(ExceptionContext *context)
@@ -49,7 +59,7 @@ static void sync_handler(ExceptionContext *context)
     uint64_t ec = context->esr >> 26;
     switch (ec) {
         case 0x15: // SVC (AArch64): ELR 已指向 svc 的下一条指令，无需跳过
-            arch_syscall_handler(context);
+            g_reschedule = arch_syscall_handler(context);
             break;
         case 0x3C: // BRK (AArch64): ELR 指向 brk 指令本身，需跳过
             context->elr += 4;

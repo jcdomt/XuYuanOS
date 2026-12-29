@@ -21,6 +21,7 @@ void exception_sync_handler(ExceptionContext *ctx)
 
 void exception_irq_handler(ExceptionContext *ctx)
 {
+    (void)ctx;
     Interrupt::Dispatch();
 }
 

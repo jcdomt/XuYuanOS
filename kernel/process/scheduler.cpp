@@ -33,14 +33,17 @@ void ProcessScheduler::dispatch_first() {
 }
 
 void ProcessScheduler::schedule(UserContext &frame) {
+    Process *cur = this->current();
     Process *next = take_next_ready();
     if (!next) {
+        // 如果没有下一个进程，就把当前进程重置时间片后运行
+        cur->time_slice = ORIGIN_TIME_SLICE;
         return;
     }
 
     // 如果存在可以被调度的进程
     // 终止当前正在运行的进程，设置为 READY
-    Process *cur = this->current();
+    
     cur->set_state(PROCESS_STATE_READY);
     // 保存当前进程的上下文
     arch::save_user_context(cur->context, frame);
@@ -58,15 +61,17 @@ void ProcessScheduler::schedule(UserContext &frame) {
     arch::restore_user_context(frame, next->context);
 }
 
-void ProcessScheduler::reschedule_if_needed(UserContext &frame) {
-    if (this->need_resched) this->schedule(frame);
+void ProcessScheduler::schedule(UserContext &frame, bool check_need) {
+    if (check_need && !this->need_resched) return;
+    this->need_resched = false;
+    this->schedule(frame);
 }
 
 void ProcessScheduler::on_tick() {
     Process *cur = this->current();
     if (!cur) return;
     cur->time_slice--;
-    if (cur->time_slice == 0) {
+    if (cur->time_slice <= 0) {
         // 时间片耗尽，需要重新调度
         this->need_resched = true;
     }

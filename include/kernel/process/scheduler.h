@@ -4,7 +4,7 @@
 
 static constexpr int MAX_PROCESS_COUNT = 16;
 // 一个进程能拥有的时间片
-static constexpr int ORIGIN_TIME_SLICE = 1;
+static constexpr int ORIGIN_TIME_SLICE = 2;
 
 class ProcessScheduler {
     public:
@@ -12,7 +12,7 @@ class ProcessScheduler {
         bool publish(Process *p);
         void dispatch_first();
         void schedule(UserContext &frame);
-        void reschedule_if_needed(UserContext &frame);
+        void schedule(UserContext &frame, bool check_need);
 
         void on_tick();
 
