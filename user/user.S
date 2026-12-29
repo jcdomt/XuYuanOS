@@ -7,7 +7,7 @@ _user_start:
     mov x8, #1            // write
     svc #0
     
-    b pid_loop      // 是否陷入无限pid打印,测试进程切换
+    // b pid_loop      // 是否陷入无限pid打印,测试进程切换
 
     bl print_pid
 

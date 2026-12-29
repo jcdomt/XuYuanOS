@@ -1,6 +1,7 @@
 #include <arch/arch.h>
 #include <board/board.h>
 
+#include <kernel/timer.h>
 #include <kernel/mm/mm.h>
 #include <kernel/mm/pmm.h>
 #include <kernel/mm/vmm.h>
@@ -137,6 +138,9 @@ extern "C" void kernel_main()
     if ((!scheduler->publish(proc)) || (!scheduler->publish(proc_1))) {
         output_driver->write("Failed to publish process~!\n");
     } else {
+        arch::mask_local_irq();
+        if (kernel_timer::start(10))
+            arch::unmask_local_irq();
         scheduler->dispatch_first();
         output_driver->write("Failed to dispatch first process~!\n");
     }
@@ -189,6 +193,7 @@ void test() {
     output_driver->write("In kernel, &a = ");
     output_driver->puthex(reinterpret_cast<uint64_t>(&a));
     output_driver->write("\n");
+
 }
 
 #undef U64

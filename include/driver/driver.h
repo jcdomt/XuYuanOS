@@ -1,5 +1,7 @@
 #pragma once
 
+#include <utils/types.h>
+
 // 驱动初始化函数类型
 typedef int (*DriverInitFunc)();
 
@@ -44,3 +46,5 @@ private:
     int count;
     int default_index;
 };
+
+volatile U32& mmio32(U64 base, U32 offset);

@@ -2,6 +2,7 @@
 
 #include <kernel/exception.h>
 #include <driver/char_driver.h>
+#include <driver/interrupt/interrupt.h>
 
 void exception_sync_handler(ExceptionContext *ctx)
 {
@@ -20,7 +21,7 @@ void exception_sync_handler(ExceptionContext *ctx)
 
 void exception_irq_handler()
 {
-    CharDeviceDriver::Default()->write("IRQ Exception!\n");
+    Interrupt::Dispatch();
 }
 
 void exception_fiq_handler()

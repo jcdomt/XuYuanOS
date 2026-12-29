@@ -48,3 +48,8 @@ bool DriverClass::SetDefault(int index)
     default_index = index;
     return true;
 }
+
+volatile U32& mmio32(U64 base, U32 offset)
+{
+    return *reinterpret_cast<volatile U32*>(base + offset);
+}
