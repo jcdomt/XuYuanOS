@@ -12,6 +12,9 @@
 #include <kernel/process/process.h>
 #include <kernel/process/sched_class/round_robin.h>
 
+// 全系统运行频率，不建议超频到太高
+constexpr int GLOBAL_HZ = 40;
+
 // 链接脚本导出的 C++ 全局构造函数表
 typedef void (*InitFunc)();
 extern InitFunc __init_array_start[];
@@ -139,7 +142,7 @@ extern "C" void kernel_main()
         output_driver->write("Failed to publish process~!\n");
     } else {
         arch::mask_local_irq();
-        if (kernel_timer::start(40))
+        if (kernel_timer::start(GLOBAL_HZ))
             arch::unmask_local_irq();
         scheduler->dispatch_first();
         output_driver->write("Failed to dispatch first process~!\n");
