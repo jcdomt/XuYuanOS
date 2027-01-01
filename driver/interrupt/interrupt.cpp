@@ -1,4 +1,4 @@
-#include <driver/interrupt/interrupt.h>
+#include <driver/interrupt.h>
 
 namespace {
     static InterruptController *g_irq_controller;

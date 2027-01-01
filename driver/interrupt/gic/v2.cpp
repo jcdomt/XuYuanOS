@@ -1,6 +1,6 @@
 // #include <driver/interrupt/gic/v2.h>
 #include <driver/driver.h>
-#include <driver/interrupt/interrupt.h>
+#include <driver/interrupt.h>
 #include <board/board.h>
 #include <arch/arch.h>
 #include <utils/wson.h>

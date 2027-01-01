@@ -14,6 +14,7 @@ SyscallResult syscall_dispatch(uint64_t nr, uint64_t arg0, uint64_t arg1, uint64
     (void)arg2;
 
     ExceptionContext frame = *ctx;
+    (void)frame;
 
     CharDeviceDriver *out = CharDriver::GetDefault();
 

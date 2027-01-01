@@ -1,6 +1,6 @@
 #include <driver/timer.h>
 #include <kernel/timer.h>
-#include <driver/interrupt/interrupt.h>
+#include <driver/interrupt.h>
 #include <arch/arch.h>
 
 // 以下是 arm 定时器专用汇编代码，请确认是 ARM 架构才能调用
@@ -14,12 +14,12 @@ namespace arm_timer_arch {
         return value;
     }
 
-    static inline uint64_t counter()
-    {
-        uint64_t value;
-        asm volatile("isb\n\tmrs %0, cntvct_el0" : "=r"(value) :: "memory");
-        return value;
-    }
+    // static inline uint64_t counter()
+    // {
+    //     uint64_t value;
+    //     asm volatile("isb\n\tmrs %0, cntvct_el0" : "=r"(value) :: "memory");
+    //     return value;
+    // }
 
     static inline void start(uint32_t ticks)
     {

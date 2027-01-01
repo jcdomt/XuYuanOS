@@ -2,7 +2,7 @@
 
 #include <kernel/exception.h>
 #include <driver/char_driver.h>
-#include <driver/interrupt/interrupt.h>
+#include <driver/interrupt.h>
 
 void exception_sync_handler(ExceptionContext *ctx)
 {
