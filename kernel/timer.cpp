@@ -15,10 +15,17 @@ namespace {
 
 bool kernel_timer::start(uint32_t hz)
 {
-    return Timer::StartPeriodic(hz, on_tick);
+    auto timer = Timer::GetDefault();
+    if (!timer) return false;
+    timer->setHandler(on_tick);
+    return timer->start(hz);
 }
 
 uint64_t kernel_timer::tick_count()
 {
     return g_tick_count;
 }
+
+static TimerDriver *g_kernel_timer = nullptr;
+void Timer::SetDefault(TimerDriver *timer) { g_kernel_timer = timer; }
+TimerDriver *Timer::GetDefault() { return g_kernel_timer; }

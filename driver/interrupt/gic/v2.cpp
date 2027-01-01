@@ -1,6 +1,7 @@
 #include <driver/interrupt/gic/v2.h>
 #include <board/board.h>
 #include <arch/arch.h>
+#include <utils/wson.h>
 
 namespace {
 constexpr U32 GICD_CTLR       = 0x000;
@@ -104,8 +105,9 @@ void GICv2::eoi(U32 raw)
     }
 }
 
-#if defined(GICC_BASE) && defined(GICD_BASE)
 static GICv2 *g_gic;
+
+#if defined(GICC_BASE) && defined(GICD_BASE) && false
 
 static int gic_entry()
 {
@@ -126,3 +128,20 @@ static int gic_entry()
 
 DRIVER_INIT(gic_entry);
 #endif
+
+int gicv2_entry(wson::WsonObject device_node) {
+    U64 gicc_base = device_node.getU64("GICC_BASE");
+    U64 gicd_base = device_node.getU64("GICD_BASE");
+    if ( (gicd_base == 0) || (gicd_base == 0) ) return -1;
+    auto *gic = new GICv2(gicc_base + MEMORY_HIGH_ADDR,
+                            gicd_base + MEMORY_HIGH_ADDR);
+    if (!gic->init()) {
+        delete gic;
+        return -1;
+    }
+    g_gic = gic;
+    Interrupt::SetIRQController(g_gic);
+    return 0;
+}
+
+DRIVER_INIT("GICv2", gicv2_entry);

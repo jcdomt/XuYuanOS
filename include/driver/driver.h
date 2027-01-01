@@ -1,18 +1,24 @@
 #pragma once
 
 #include <utils/types.h>
+#include <utils/wson.h>
 
 // 驱动初始化函数类型
-typedef int (*DriverInitFunc)();
+typedef int (*DriverInitFunc)(wson::WsonObject device_node);
+
+struct DeviceDriverEntry {
+    const char *device_name;
+    DriverInitFunc fn;
+};
 
 // 将驱动初始化函数注册到 .driver_init 段，
 // 内核启动时由 driver_init_all() 统一调用，无需在 main 中显式调用
-#define DRIVER_INIT(fn) \
-    static DriverInitFunc __driver_init_##fn \
-        __attribute__((section(".driver_init"), used)) = fn
+#define DRIVER_INIT(device_name, fn) \
+    static DriverInitFunc __driver_init_##fn = fn; \
+    static DeviceDriverEntry __device_driver_##fn __attribute__((section(".driver_init"), used)) = {device_name, __driver_init_##fn};
 
 // 遍历 .driver_init 段，调用所有已注册的驱动初始化函数
-void driver_init_all();
+bool driver_init_all();
 
 // 设备实例的统一抽象：一个 DeviceDriver 代表一个具体设备
 // 注意：不提供虚析构，驱动对象生命周期与内核相同，不要通过基类指针 delete

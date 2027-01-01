@@ -12,8 +12,6 @@
 #include <kernel/process/process.h>
 #include <kernel/process/sched_class/round_robin.h>
 
-// 全系统运行频率，不建议超频到太高
-constexpr int GLOBAL_HZ = 40;
 
 // 链接脚本导出的 C++ 全局构造函数表
 typedef void (*InitFunc)();

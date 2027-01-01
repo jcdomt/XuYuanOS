@@ -1,5 +1,7 @@
 #include <utils/wson.h>
 
+using namespace wson;
+
 namespace {
 void skip(const char *&p) {
     for (;;) {
@@ -25,6 +27,11 @@ bool readKey(const char *&p, const char *&name, size_t &length) {
     ++p;
     skip(p);
     return true;
+}
+
+// LoadWson 已校验数值，遍历时无需重复转换。
+void skipNumber(const char *&p) {
+    while (*p && *p != ',' && *p != '}' && *p != '/') ++p;
 }
 
 bool readU64(const char *&p, U64 &value) {
@@ -58,8 +65,8 @@ bool readU64(const char *&p, U64 &value) {
 }
 
 // 每层都只有对象，退出子对象与读完数字后需要的分隔符相同。
-// name 为 nullptr 时校验整个对象；查找时只匹配当前层，跳过数字转换。
-const char *scan(const char *p, const char *name) {
+// 不指定 name 时返回右花括号之后的位置；查找时只匹配当前层。
+const char *scan(const char *p, const char *name, bool validate = false) {
     size_t depth = 1;
     for (;;) {
         skip(p);
@@ -67,7 +74,7 @@ const char *scan(const char *p, const char *name) {
             ++p;
             if (--depth == 0) {
                 skip(p);
-                return !name && !*p ? p : nullptr;
+                return name ? nullptr : p;
             }
         } else {
             const char *key;
@@ -83,8 +90,8 @@ const char *scan(const char *p, const char *name) {
                 ++p;
                 continue;
             }
-            if (name) {
-                while (*p && *p != ',' && *p != '}' && *p != '/') ++p;
+            if (!validate) {
+                skipNumber(p);
             } else {
                 U64 value;
                 if (!readU64(p, value)) return nullptr;
@@ -97,10 +104,12 @@ const char *scan(const char *p, const char *name) {
 }
 }
 
-WsonObject LoadWson(const char *text) {
+WsonObject wson::LoadWson(const char *text) {
     if (!text) return {};
     skip(text);
-    if (*text != '{' || !scan(text + 1, nullptr)) return {};
+    if (*text != '{') return {};
+    const char *end = scan(text + 1, nullptr, true);
+    if (!end || *end) return {};
     return WsonObject(text + 1);
 }
 
@@ -117,4 +126,21 @@ U64 WsonObject::getU64(const char *name, U64 fallback) const {
     const char *p = find(name);
     U64 value;
     return p && readU64(p, value) ? value : fallback;
+}
+
+bool WsonChildren::next(WsonChild &child) {
+    if (!p) return false;
+    skip(p);
+    if (!readKey(p, child.name, child.nameLength)) return false;
+    if (*p == '{') {
+        child.type = WsonType::Object;
+        p = scan(p + 1, nullptr);
+        if (!p) return false;
+    } else {
+        child.type = WsonType::Uint64;
+        skipNumber(p);
+        skip(p);
+    }
+    if (*p == ',') ++p;
+    return true;
 }

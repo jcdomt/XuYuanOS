@@ -1,13 +1,42 @@
 #include <driver/driver.h>
+#include <utils/wson.h>
+#include <board/board.h>
+#include <utils/string.h>
 
 // 链接脚本导出的驱动初始化函数表边界
-extern DriverInitFunc __driver_init_start[];
-extern DriverInitFunc __driver_init_end[];
+extern DeviceDriverEntry __driver_init_start[];
+extern DeviceDriverEntry __driver_init_end[];
 
-void driver_init_all()
+bool driver_init_all()
 {
-    for (DriverInitFunc *f = __driver_init_start; f != __driver_init_end; ++f)
-        (*f)();
+    // 通过 wson 解析设备树，并用 WsonObject 加载对应驱动
+    wson::WsonObject devices_wson = wson::LoadWson(DEVICE_WSON);
+    if (!devices_wson.valid()) return false;
+    auto children = devices_wson.children();
+    wson::WsonChild child;
+
+    while (children.next(child)) {
+        if (child.type != WsonType::Object)
+            continue;
+
+        for (auto *e = __driver_init_start; e != __driver_init_end; ++e) {
+            const char *name = e->device_name;
+            size_t i = 0;
+            while (i < child.nameLength && name[i] == child.name[i])
+                ++i;
+
+            // 长度和内容都相等；短注册名会在遇到 '\0' 时停止比较。
+            if (i != child.nameLength || name[i] != '\0')
+                continue;
+
+            auto node = devices_wson.getWson(name);
+            if (node.valid())
+                (*e->fn)(node);
+        }
+    }
+
+    return true;
+        
 }
 
 void DeviceDriver::setName(const char* n)

@@ -1,9 +1,16 @@
 #pragma once
 
-#include <stdint.h>
+#include <utils/types.h>
+
+using TickHandler = void (*)();
+
+class TimerDriver {
+    public:
+    virtual bool start(U32) = 0;
+    virtual void setHandler(TickHandler) = 0;
+};
 
 namespace Timer {
-    using TickHandler = void (*)();
-
-    bool StartPeriodic(uint32_t hz, TickHandler on_tick);
+    void SetDefault(TimerDriver *);
+    TimerDriver *GetDefault();
 }
