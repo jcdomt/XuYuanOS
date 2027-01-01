@@ -27,10 +27,10 @@ void exception_irq_handler(ExceptionContext *ctx)
 
 void exception_fiq_handler()
 {
-    CharDeviceDriver::Default()->write("FIQ Exception!\n");
+    CharDriver::GetDefault()->write("FIQ Exception!\n");
 }
 
 void exception_serror_handler()
 {
-    CharDeviceDriver::Default()->write("SError Exception!\n");
+    CharDriver::GetDefault()->write("SError Exception!\n");
 }

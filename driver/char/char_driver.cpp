@@ -1,17 +1,14 @@
 #include <driver/char_driver.h>
 
 // 静态存储期对象，无构造函数，由 BSS 清零保证初始状态
-static DriverClass char_driver_class;
-
-DriverClass& CharDeviceDriver::Class()
-{
-    return char_driver_class;
+static CharDeviceDriver *g_char_device_driver;
+void CharDriver::SetDefault(CharDeviceDriver *d) {
+    g_char_device_driver = d;
+}
+CharDeviceDriver *CharDriver::GetDefault() {
+    return g_char_device_driver;
 }
 
-CharDeviceDriver* CharDeviceDriver::Default()
-{
-    return (CharDeviceDriver*)char_driver_class.GetDefault();
-}
 
 size_t CharDeviceDriver::write(const char* s)
 {

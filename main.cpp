@@ -104,7 +104,7 @@ extern "C" void kernel_main()
     // 统一初始化所有通过 DRIVER_INIT 注册的驱动
     driver_init_all();
 
-    CharDeviceDriver *output_driver = CharDeviceDriver::Default();
+    CharDeviceDriver *output_driver = CharDriver::GetDefault();
     output_driver->write("=============================================\n");
     output_driver->write("              Hello XuYuanOS!\n");
     output_driver->write("                     2026.12, coded by WZJian\n");
@@ -160,7 +160,7 @@ void test() {
     uint64_t page1 = mm::pmm::alloc_page();
     uint64_t page2 = mm::pmm::alloc_page();
 
-    CharDeviceDriver *output_driver = CharDeviceDriver::Default();
+    CharDeviceDriver *output_driver = CharDriver::GetDefault();
     output_driver->write("Allocated pages: ");
     output_driver->puthex(page1);
     output_driver->write(", ");

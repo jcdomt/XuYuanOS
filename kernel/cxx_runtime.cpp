@@ -4,7 +4,7 @@
 // 裸机内核不链接 libsupc++ / libc++abi。
 extern "C" [[noreturn]] void __cxa_pure_virtual()
 {
-    if (auto *console = CharDeviceDriver::Default())
+    if (auto console = CharDriver::GetDefault())
         console->write("Kernel panic: pure virtual call\n");
     for (;;)
         arch::wait_for_interrupt();

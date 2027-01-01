@@ -15,7 +15,7 @@ SyscallResult syscall_dispatch(uint64_t nr, uint64_t arg0, uint64_t arg1, uint64
 
     ExceptionContext frame = *ctx;
 
-    CharDeviceDriver *out = CharDeviceDriver::Default();
+    CharDeviceDriver *out = CharDriver::GetDefault();
 
     switch (static_cast<SyscallNumber>(nr)) {
         case SyscallNumber::READ:

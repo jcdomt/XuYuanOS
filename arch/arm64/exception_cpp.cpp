@@ -43,7 +43,7 @@ extern "C" void exception_dispatch(ExceptionType type, ExceptionContext *context
         context->elr += 4;
         break;
     default:
-        ((CharDeviceDriver*)CharDeviceDriver::Class().GetDefault())->write("Unknown exception type!\n");
+        (CharDriver::GetDefault())->write("Unknown exception type!\n");
         context->elr += 4;
     }
     if (g_reschedule) {
@@ -66,15 +66,16 @@ static void sync_handler(ExceptionContext *context)
             break;
         default: {
             uint64_t far = read_far_el1();
-            CharDeviceDriver::Default()->write("Unknown sync exception! EC=");
-            CharDeviceDriver::Default()->puthex(ec);
-            CharDeviceDriver::Default()->write(" ESR=");
-            CharDeviceDriver::Default()->puthex(context->esr);
-            CharDeviceDriver::Default()->write(" ELR=");
-            CharDeviceDriver::Default()->puthex(context->elr);
-            CharDeviceDriver::Default()->write(" FAR=");
-            CharDeviceDriver::Default()->puthex(far);
-            CharDeviceDriver::Default()->write("\n");
+            auto c = CharDriver::GetDefault();
+            c->write("Unknown sync exception! EC=");
+            c->puthex(ec);
+            c->write(" ESR=");
+            c->puthex(context->esr);
+            c->write(" ELR=");
+            c->puthex(context->elr);
+            c->write(" FAR=");
+            c->puthex(far);
+            c->write("\n");
             context->elr += 4;
         }
     }

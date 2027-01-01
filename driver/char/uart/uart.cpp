@@ -1,8 +1,18 @@
-#ifndef XUYUAN_BOARD_RK3566
-
-#include <driver/uart/uart.h>
 #include <board/qemu_virt.h>
 #include <utils/wson.h>
+
+#include <driver/char_driver.h>
+
+class UartDriver : public CharDeviceDriver {
+public:
+    int init() override;
+    size_t read(char* buffer, size_t size) override;
+    size_t write(const char* buffer, size_t size) override;
+    void setBase(volatile U32 * base);
+private:
+    volatile U32 * base;
+};
+
 
 // volatile unsigned int *uart = (volatile unsigned int *)(PL011_BASE + MEMORY_HIGH_ADDR);
 
@@ -25,7 +35,6 @@ int UartDriver::init()
 {
     // 这里暂时不实现硬件初始化功能
     setName("uart");
-    CharDeviceDriver::Class().Register(this);
     return 0;
 }
 
@@ -58,17 +67,19 @@ void UartDriver::setBase(volatile U32 *b) {
 }
 
 // 驱动实例：静态存储期，生命周期与内核相同
-static UartDriver uart_driver;
+static UartDriver *g_uart_driver;
 
 static int uart_driver_entry(wson::WsonObject device_node)
 {
     U64 pl011_base = device_node.getU64("BASE");
     if (!pl011_base) return -1;
-    uart_driver.setBase(reinterpret_cast<volatile U32 *>(pl011_base + MEMORY_HIGH_ADDR));
-    return uart_driver.init();
+    UartDriver *uart_driver = new UartDriver();
+    uart_driver->setBase(reinterpret_cast<volatile U32 *>(pl011_base + MEMORY_HIGH_ADDR));
+    if (uart_driver->init() != 0) return -1;
+    g_uart_driver = uart_driver;
+    CharDriver::SetDefault(g_uart_driver);
+    return 0;
 }
 
 // 注册到 .driver_init 段，由 driver_init_all() 统一初始化
 DRIVER_INIT("PL011", uart_driver_entry);
-
-#endif
