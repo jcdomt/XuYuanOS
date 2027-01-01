@@ -77,7 +77,8 @@ class Process {
 
         // 开始执行程序
         bool load(U64 user_image_start, U64 user_image_end);
-        void start();
+        // 不从 start 启动，以后都从调度器发布
+        // void start();
         void clean();
         
     private:

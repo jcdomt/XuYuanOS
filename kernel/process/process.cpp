@@ -6,11 +6,13 @@
 #include <utils/object.h>
 
 #include <kernel/process/process.h>
-#include <kernel/process/loader.h>
 #include <kernel/process/elf.h>
 #include <kernel/mm/vmm.h>
 #include <kernel/mm/pmm.h>
 #include <kernel/mm/mm.h>
+
+constexpr U64 USER_BASE = 0x40000000;   // 用户态程序加载基址
+constexpr U64 USER_STACK_TOP = 0x80000000;   // 用户态程序栈顶地址
 
 using namespace mm;
 
@@ -109,11 +111,11 @@ U64 Process::alloc_stack(U64 uroot) {
     return spa;
 }
 
-void Process::start() {
-    this->set_state(PROCESS_STATE_RUNNING);
-    // 切换到用户态执行程序
-    arch::enter_user_mode(this->pobj->get_page_root(), this->get_entry_point(), USER_STACK_TOP);
-}
+// void Process::start() {
+//     this->set_state(PROCESS_STATE_RUNNING);
+//     // 切换到用户态执行程序
+//     arch::enter_user_mode(this->pobj->get_page_root(), this->get_entry_point(), USER_STACK_TOP);
+// }
 
 void Process::clean() {
     // 清理进程资源

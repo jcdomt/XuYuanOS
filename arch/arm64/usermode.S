@@ -39,21 +39,6 @@ arch_jump_with_context:
 
 .size arch_jump_with_context, . - arch_jump_with_context
 
-.global arch_enter_user_mode
-.type arch_enter_user_mode, %function
-arch_enter_user_mode:
-    // x0 = 用户页表根(TTBR0), x1 = 入口 VA, x2 = 用户栈顶 VA
-    msr ttbr0_el1, x0
-    tlbi vmalle1
-    dsb sy
-    isb
-    msr elr_el1, x1
-    msr spsr_el1, xzr
-    msr sp_el0, x2
-    eret
-
-.size arch_enter_user_mode, . - arch_enter_user_mode
-
 .global arch_enter_user_context
 .type arch_enter_user_context, %function
 arch_enter_user_context:
@@ -70,13 +55,3 @@ arch_enter_user_context:
     b arch_jump_with_context
 
 .size arch_enter_user_context, . - arch_enter_user_context
-
-.global arch_save_user_context
-.type arch_save_user_context, %function
-arch_save_user_context:
-    // x0 = UserContext 指针
-    // x1 = Frame 快照指针
-    // 需要将 Frame 保存到 UserContext
-    
-
-.size arch_save_user_context, . - arch_save_user_context

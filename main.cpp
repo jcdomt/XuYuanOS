@@ -139,11 +139,12 @@ extern "C" void kernel_main()
     if ((!scheduler->publish(proc)) || (!scheduler->publish(proc_1))) {
         output_driver->write("Failed to publish process~!\n");
     } else {
-        arch::mask_local_irq();
-        if (kernel_timer::start(GLOBAL_HZ))
-            arch::unmask_local_irq();
-        scheduler->dispatch_first();
-        output_driver->write("Failed to dispatch first process~!\n");
+        if (!kernel_timer::start(GLOBAL_HZ)) {
+            output_driver->write("Failed to start kernel timer!\n");
+        } else {
+            scheduler->dispatch_first();
+            output_driver->write("Failed to dispatch first process!\n");
+        }
     }
 
 

@@ -7,17 +7,6 @@ extern "C" void arch_switch_page_tables(uint64_t ttbr0, uint64_t ttbr1);
 extern "C" void arch_enter_user_mode(uint64_t ttbr0, uint64_t entry, uint64_t sp);
 
 namespace arch {
-
-    static inline void mask_local_irq()
-    {
-        asm volatile("msr daifset, #2\n\tisb" ::: "memory");
-    }
-
-    static inline void unmask_local_irq()
-    {
-        asm volatile("msr daifclr, #2\n\tisb" ::: "memory");
-    }
-
     // 触发一个断点异常，通常用于调试
     static inline void breakpoint(void)
     {
