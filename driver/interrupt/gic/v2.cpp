@@ -1,4 +1,6 @@
-#include <driver/interrupt/gic/v2.h>
+// #include <driver/interrupt/gic/v2.h>
+#include <driver/driver.h>
+#include <driver/interrupt/interrupt.h>
 #include <board/board.h>
 #include <arch/arch.h>
 #include <utils/wson.h>
@@ -18,6 +20,25 @@ constexpr U32 GICC_EOIR = 0x010;
 
 constexpr U32 SPECIAL_INTID = 1020;
 constexpr U32 INTID_MASK = 0x3ff;
+
+class GICv2 : public InterruptController {
+public:
+    GICv2(U64 gicc = 0, U64 gicd = 0) {GICC = gicc; GICD = gicd;}
+
+    bool init() override;
+
+    void enable_irq(U32 irq) override;
+    void disable_irq(U32 irq) override;
+
+    void set_priority(U32 irq, U8 priority) override;
+    void set_trigger(U32 irq, IRQTrigger trigger) override;
+
+    U32 acknowledge() override;
+    void eoi(U32 irq) override;
+private:
+    U64 GICC = 0;
+    U64 GICD = 0;
+};
 
 U32 bank_count(U64 base)
 {
@@ -106,28 +127,6 @@ void GICv2::eoi(U32 raw)
 }
 
 static GICv2 *g_gic;
-
-#if defined(GICC_BASE) && defined(GICD_BASE) && false
-
-static int gic_entry()
-{
-    if (g_gic)
-        return 0;
-
-    auto* gic = new GICv2(GICC_BASE + MEMORY_HIGH_ADDR,
-                                    GICD_BASE + MEMORY_HIGH_ADDR);
-    if (!gic->init()) {
-        delete gic;
-        return -1;
-    }
-
-    g_gic = gic;
-    Interrupt::SetIRQController(g_gic);
-    return 0;
-}
-
-DRIVER_INIT(gic_entry);
-#endif
 
 int gicv2_entry(wson::WsonObject device_node) {
     U64 gicc_base = device_node.getU64("GICC_BASE");
