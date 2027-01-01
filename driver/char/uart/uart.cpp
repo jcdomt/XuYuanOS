@@ -66,8 +66,6 @@ void UartDriver::setBase(volatile U32 *b) {
     this->base = b;
 }
 
-// 驱动实例：静态存储期，生命周期与内核相同
-static UartDriver *g_uart_driver;
 
 static int uart_driver_entry(wson::WsonObject device_node)
 {
@@ -76,8 +74,7 @@ static int uart_driver_entry(wson::WsonObject device_node)
     UartDriver *uart_driver = new UartDriver();
     uart_driver->setBase(reinterpret_cast<volatile U32 *>(pl011_base + MEMORY_HIGH_ADDR));
     if (uart_driver->init() != 0) return -1;
-    g_uart_driver = uart_driver;
-    CharDriver::SetDefault(g_uart_driver);
+    CharDriver::SetDefault(uart_driver);
     return 0;
 }
 

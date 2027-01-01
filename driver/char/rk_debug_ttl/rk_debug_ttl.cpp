@@ -1,7 +1,17 @@
-#ifdef XUYUAN_BOARD_RK3566
-
-#include <driver/rk_debug_ttl/rk_debug_ttl.h>
+#include <driver/char_driver.h>
 #include <board/rk356x.h>
+#include <utils/types.h>
+#include <utils/wson.h>
+
+class RK356xDebugTTL : public CharDeviceDriver {
+public:
+    RK356xDebugTTL(volatile U32 *base) { this->uart2_base = base; }
+    int init() override;
+    size_t read(char* buffer, size_t size) override;
+    size_t write(const char* buffer, size_t size) override;
+private:
+    volatile U32 *uart2_base;
+};
 
 static inline void rk_debug_ttl_putc(volatile unsigned int *reg, char c)
 {
@@ -21,8 +31,6 @@ int RK356xDebugTTL::init()
 {
     this->uart2_base = (volatile unsigned int *)(UART2_BASE  + MEMORY_HIGH_ADDR);
     setName("rk356x_debug_ttl");
-    int id = CharDeviceDriver::Class().Register(this);
-    CharDeviceDriver::Class().SetDefault(id);
     return 0;
 }
 
@@ -48,14 +56,14 @@ size_t RK356xDebugTTL::write(const char* buffer, size_t size)
     return size;
 }
 
-
-static RK356xDebugTTL debug_ttl_driver;
-
-static int RK356x_debug_ttl_uart_entry()
+static int RK356x_debug_ttl_uart_entry(wson::WsonObject device_node)
 {
-    return debug_ttl_driver.init();
+    U64 base = device_node.getU64("BASE");
+    if (!base) return -1;
+    auto debug_ttl_driver = new RK356xDebugTTL(reinterpret_cast<volatile U32 *>(base));
+    if( debug_ttl_driver->init() != 0 ) return -1;
+    CharDriver::SetDefault(debug_ttl_driver);
+    return 0;
 }
 
-DRIVER_INIT(RK356x_debug_ttl_uart_entry);
-
-#endif
+DRIVER_INIT("rk-ttl", RK356x_debug_ttl_uart_entry);

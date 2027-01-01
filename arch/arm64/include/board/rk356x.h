@@ -26,3 +26,10 @@
 
 #define BOARD_DEVICES(ADD_BOARD_DEVICE) \
     ADD_BOARD_MMIO(UART2_BASE, 0x1000UL)
+
+#define DEVICE_WSON R"({
+    "rk-ttl": {
+        "BASE": 0xFE660000UL,
+        "SIZE": 0x1000,
+    },
+})"
