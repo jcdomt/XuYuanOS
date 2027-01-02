@@ -48,12 +48,15 @@ bool Process::load(U64 user_image_start, U64 user_image_end) {
     }
     this->set_uroot(uroot);
 
+    U64 spa = 0;
     if (this->get_format_type() == PROCESS_FORMAT_ELF) {
         Elf64_Ehdr elf_header = elf::parse_header(this->pobj);
         if (elf_header.e_entry == 0) {
+            goto LOAD_FAILED;
             return false;
         }
         if (!elf::load(elf_header, this->pobj)) {
+            goto LOAD_FAILED;
             return false;
         }
         this->set_entry_point(elf_header.e_entry);
@@ -61,11 +64,13 @@ bool Process::load(U64 user_image_start, U64 user_image_end) {
         // 二进制格式，入口点为 USER_BASE
         this->set_entry_point(USER_BASE);
     } else {
+        goto LOAD_FAILED;
         return false; // 不支持的格式
     }
 
-    U64 spa = this->alloc_stack(uroot);
+    spa = this->alloc_stack(uroot);
     if (!spa) {
+        goto LOAD_FAILED;
         return false;
     }
 
@@ -76,6 +81,10 @@ bool Process::load(U64 user_image_start, U64 user_image_end) {
 
     this->loaded_ = true;
     return true;
+
+LOAD_FAILED:
+    this->clean();
+    return false;
 }
 
 U64 Process::read(U64 user_image_start, U64 user_image_end) {
@@ -117,6 +126,11 @@ U64 Process::alloc_stack(U64 uroot) {
 //     arch::enter_user_mode(this->pobj->get_page_root(), this->get_entry_point(), USER_STACK_TOP);
 // }
 
+void Process::exit() {
+    this->set_state(PROCESS_STATE_STOPPED);
+    this->clean();
+}
+
 void Process::clean() {
     // 清理进程资源
     if (this->pobj) {
@@ -126,16 +140,19 @@ void Process::clean() {
     }
 
     if (this->get_uroot()) {
-        vmm::free_page_table(this->get_uroot());
+        // vmm::free_page_table(this->get_uroot());
         this->set_uroot(0);
     }
 
     if (this->stack_base) {
         pmm::free_page(stack_phys);
+        this->stack_phys = 0;
         this->stack_base = 0;
         this->stack_size = 0;
         this->stack_pointer = 0;
     }
+
+    this->loaded_ = false;
 
     this->set_state(PROCESS_STATE_STOPPED);
 }

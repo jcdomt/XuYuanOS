@@ -79,6 +79,7 @@ class Process {
         bool load(U64 user_image_start, U64 user_image_end);
         // 不从 start 启动，以后都从调度器发布
         // void start();
+        void exit();
         void clean();
         
     private:
